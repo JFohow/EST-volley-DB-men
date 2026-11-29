@@ -122,7 +122,7 @@ async function fetchHomeSummary(): Promise<HomeSummary> {
         "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, additional_sets_count, match_sets(set_number, estonia_points, opponent_points)",
       )
       .order("match_date", { ascending: false })
-      .limit(6),
+      .limit(5),
   ]);
 
   const totalPlayers = playersCount.count ?? 0;

@@ -1,6 +1,5 @@
 {
     "nav": {
-        "home": "Avaleht",
         "matches": "Mängud",
         "players": "Mängijad",
         "coaches": "Peatreenerid",
@@ -217,12 +216,14 @@
     "home": {
         "title": "Eesti meeste võrkpallikoondise",
         "titleAccent": "statistiline andmebaas",
-        "subtitle": "Iga mäng ja iga geim, kui selle kohta statistikat leidub...",
+        "subtitle": "Iga mäng ja geim, kui vastav statistika eksisteerib...",
         "totalMatches": "Mänge Kokku",
         "totalPlayers": "Mängijaid Kokku",
         "appearances": "Mänge",
         "setsPlayed": "Mängitud geime",
         "recentMatches": "Viimased mängud",
+        "tagCompetitive": "Võistlusmäng",
+        "tagNonCompetitive": "Mitteametlik mäng",
         "recordAppearance": "Enim mänge",
         "topStatLeader": "Statistika Liider",
         "rotatesEvery10Seconds": "Vahetub iga 10 sekundi järel",
@@ -396,5 +397,12 @@
             "break": "Murde"
         },
         "empty": "Selle filtri jaoks pole mängijastatistikat."
+    },
+    "preview": {
+        "title": "Eesti võrkpallikoondiste",
+        "titleAccent": "statistiline andmebaas",
+        "men": "Meeste koondis",
+        "women": "Naiste koondis",
+        "womenNotice": "Naiste koondise projekt on töös ja statistika kogumisel. Püsige lainel"
     }
 }

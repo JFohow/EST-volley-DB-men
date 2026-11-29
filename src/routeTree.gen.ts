@@ -14,10 +14,12 @@ import { Route as AddRouteImport } from './routes/add'
 import { Route as CoachesRouteImport } from './routes/coaches'
 import { Route as GameHighsRouteImport } from './routes/game-highs'
 import { Route as MatchesRouteImport } from './routes/matches'
+import { Route as MenRouteImport } from './routes/men'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatisticsRouteImport } from './routes/statistics'
 import { Route as TotalTopRouteImport } from './routes/total-top'
 import { Route as TriviaRouteImport } from './routes/trivia'
+import { Route as WomenRouteImport } from './routes/women'
 import { Route as CoachesCoachIdRouteImport } from './routes/coaches/$coachId'
 import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
 import { Route as PlayersIndexRouteImport } from './routes/players/index'
@@ -51,6 +53,11 @@ const MatchesRoute = MatchesRouteImport.update({
   path: '/matches',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MenRoute = MenRouteImport.update({
+  id: '/men',
+  path: '/men',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -69,6 +76,11 @@ const TotalTopRoute = TotalTopRouteImport.update({
 const TriviaRoute = TriviaRouteImport.update({
   id: '/trivia',
   path: '/trivia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WomenRoute = WomenRouteImport.update({
+  id: '/women',
+  path: '/women',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoachesCoachIdRoute = CoachesCoachIdRouteImport.update({
@@ -113,10 +125,12 @@ export interface FileRoutesByFullPath {
   '/coaches': typeof CoachesRouteWithChildren
   '/game-highs': typeof GameHighsRoute
   '/matches': typeof MatchesRoute
+  '/men': typeof MenRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/statistics': typeof StatisticsRoute
   '/total-top': typeof TotalTopRoute
   '/trivia': typeof TriviaRoute
+  '/women': typeof WomenRoute
   '/coaches/$coachId': typeof CoachesCoachIdRoute
   '/match/$matchId': typeof MatchMatchIdRouteWithChildren
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -131,10 +145,12 @@ export interface FileRoutesByTo {
   '/coaches': typeof CoachesRouteWithChildren
   '/game-highs': typeof GameHighsRoute
   '/matches': typeof MatchesRoute
+  '/men': typeof MenRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/statistics': typeof StatisticsRoute
   '/total-top': typeof TotalTopRoute
   '/trivia': typeof TriviaRoute
+  '/women': typeof WomenRoute
   '/coaches/$coachId': typeof CoachesCoachIdRoute
   '/match/$matchId': typeof MatchMatchIdRouteWithChildren
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -150,10 +166,12 @@ export interface FileRoutesById {
   '/coaches': typeof CoachesRouteWithChildren
   '/game-highs': typeof GameHighsRoute
   '/matches': typeof MatchesRoute
+  '/men': typeof MenRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/statistics': typeof StatisticsRoute
   '/total-top': typeof TotalTopRoute
   '/trivia': typeof TriviaRoute
+  '/women': typeof WomenRoute
   '/coaches/$coachId': typeof CoachesCoachIdRoute
   '/match/$matchId': typeof MatchMatchIdRouteWithChildren
   '/players/$playerId': typeof PlayersPlayerIdRoute
@@ -170,10 +188,12 @@ export interface FileRouteTypes {
     | '/coaches'
     | '/game-highs'
     | '/matches'
+    | '/men'
     | '/sitemap.xml'
     | '/statistics'
     | '/total-top'
     | '/trivia'
+    | '/women'
     | '/coaches/$coachId'
     | '/match/$matchId'
     | '/players/$playerId'
@@ -188,10 +208,12 @@ export interface FileRouteTypes {
     | '/coaches'
     | '/game-highs'
     | '/matches'
+    | '/men'
     | '/sitemap.xml'
     | '/statistics'
     | '/total-top'
     | '/trivia'
+    | '/women'
     | '/coaches/$coachId'
     | '/match/$matchId'
     | '/players/$playerId'
@@ -206,10 +228,12 @@ export interface FileRouteTypes {
     | '/coaches'
     | '/game-highs'
     | '/matches'
+    | '/men'
     | '/sitemap.xml'
     | '/statistics'
     | '/total-top'
     | '/trivia'
+    | '/women'
     | '/coaches/$coachId'
     | '/match/$matchId'
     | '/players/$playerId'
@@ -225,10 +249,12 @@ export interface RootRouteChildren {
   CoachesRoute: typeof CoachesRouteWithChildren
   GameHighsRoute: typeof GameHighsRoute
   MatchesRoute: typeof MatchesRoute
+  MenRoute: typeof MenRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatisticsRoute: typeof StatisticsRoute
   TotalTopRoute: typeof TotalTopRoute
   TriviaRoute: typeof TriviaRoute
+  WomenRoute: typeof WomenRoute
   MatchMatchIdRoute: typeof MatchMatchIdRouteWithChildren
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
   StatsMatchIdRoute: typeof StatsMatchIdRouteWithChildren
@@ -272,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/men': {
+      id: '/men'
+      path: '/men'
+      fullPath: '/men'
+      preLoaderRoute: typeof MenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -298,6 +331,13 @@ declare module '@tanstack/react-router' {
       path: '/trivia'
       fullPath: '/trivia'
       preLoaderRoute: typeof TriviaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/women': {
+      id: '/women'
+      path: '/women'
+      fullPath: '/women'
+      preLoaderRoute: typeof WomenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/coaches/$coachId': {
@@ -393,10 +433,12 @@ const rootRouteChildren: RootRouteChildren = {
   CoachesRoute: CoachesRouteWithChildren,
   GameHighsRoute: GameHighsRoute,
   MatchesRoute: MatchesRoute,
+  MenRoute: MenRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatisticsRoute: StatisticsRoute,
   TotalTopRoute: TotalTopRoute,
   TriviaRoute: TriviaRoute,
+  WomenRoute: WomenRoute,
   MatchMatchIdRoute: MatchMatchIdRouteWithChildren,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
   StatsMatchIdRoute: StatsMatchIdRouteWithChildren,

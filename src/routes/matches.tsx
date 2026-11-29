@@ -559,7 +559,7 @@ function MatchRow({
 
   return (
     <li
-      className={`grid grid-cols-1 gap-2 px-6 py-2 transition-colors hover:bg-slate-50 md:grid-cols-13 md:items-center md:gap-3 ${match.am ? "bg-white" : "bg-slate-100"
+      className={`flex flex-col gap-2 px-4 py-2 transition-colors hover:bg-slate-50 md:grid md:grid-cols-13 md:items-center md:gap-3 md:px-6 ${match.am ? "bg-white" : "bg-slate-100"
         }`}
     >
       <div className="col-span-2 text-center text-slate-500">

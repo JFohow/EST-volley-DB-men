@@ -1,6 +1,5 @@
 {
     "nav": {
-        "home": "Home",
         "matches": "Matches",
         "players": "Players",
         "coaches": "Coaches",
@@ -223,6 +222,8 @@
         "appearances": "Appearances",
         "setsPlayed": "Sets Played",
         "recentMatches": "Recent Matches",
+        "tagCompetitive": "Competitive match",
+        "tagNonCompetitive": "Non-official match",
         "recordAppearance": "Record Appearance",
         "topStatLeader": "Top Statistic Leader",
         "rotatesEvery10Seconds": "Rotates every 10 seconds",
@@ -396,5 +397,12 @@
             "break": "Break"
         },
         "empty": "No player statistics available for this filter."
+    },
+    "preview": {
+        "title": "Estonian Volleyball National Teams",
+        "titleAccent": "Statistical Database",
+        "men": "Men's Team",
+        "women": "Women's Team",
+        "womenNotice": "Women's Team's page is in progress and statistics is being gathered. Stay on tune"
     }
 }

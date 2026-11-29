@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  useLocation,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -124,6 +125,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isHome = useLocation({ select: (location) => location.pathname === "/" });
 
   useEffect(() => {
     applyStoredLanguage();
@@ -132,11 +134,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-screen flex-col">
-        <SiteNav />
+        {!isHome && <SiteNav />}
         <div className="flex-1">
           <Outlet />
         </div>
-        <SiteFooter />
+        {!isHome && <SiteFooter />}
       </div>
     </QueryClientProvider>
   );
