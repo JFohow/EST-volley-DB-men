@@ -1279,8 +1279,8 @@ function TotalTopPage() {
 
             <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-estonia-dark">
                 {displayMode === "total"
-                    ? "Estonian National Team All Time Tops"
-                    : "Estonian National Team All Time Tops Per Match"}
+                    ? "Eesti koondise kõigi aegade edetabelid"
+                    : "Eesti koondise kõigi aegade edetabelid mängu kohta"}
             </h2>
 
             {displayMode === "perGame" ? (
@@ -1293,20 +1293,6 @@ function TotalTopPage() {
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="min-w-[860px]">
                     <Table className="min-w-full">
-                        <TableHeader>
-                            <TableRow className="bg-slate-50">
-                                <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">
-                                    Category
-                                </TableHead>
-                                <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">Best</TableHead>
-                                <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                                    {t("gameHighs.table.value")}
-                                </TableHead>
-                                <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                                    Top 10
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
                         <TableBody>
                             {metricRows.map((row) => (
                                 <Fragment key={row.key}>
