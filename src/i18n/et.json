@@ -262,7 +262,7 @@
         "statistics": "Statistika",
         "additionalSetsInfo": "Lisageimidega kohtumistel on kaks erinevat statistikat: üks hõlmab mängu ametlikku osa, teine kogu kohtumist.",
         "statsMode": {
-            "official": "Ametlik Mäng",
+            "official": "Ametliku osa statistika",
             "all": "Lisageimidega statistika"
         },
         "additional_set_one": "{{count}} lisageim",

@@ -520,8 +520,8 @@ function MatchStatsPage() {
                                             onClick={() => setStatsMode("official")}
                                             className={
                                                 statsMode === "official"
-                                                    ? "bg-estonia-blue px-3 py-2 text-white"
-                                                    : "px-3 py-2 text-slate-500 hover:bg-slate-50"
+                                                    ? "w-64 bg-estonia-blue px-3 py-2 text-center text-white"
+                                                    : "w-64 px-3 py-2 text-center text-slate-500 hover:bg-slate-50"
                                             }
                                         >
                                             {t("matches.statsMode.official")}
@@ -530,8 +530,8 @@ function MatchStatsPage() {
                                             onClick={() => setStatsMode("all")}
                                             className={
                                                 statsMode === "all"
-                                                    ? "bg-estonia-blue px-3 py-2 text-white"
-                                                    : "px-3 py-2 text-slate-500 hover:bg-slate-50"
+                                                    ? "w-64 bg-estonia-blue px-3 py-2 text-center text-white"
+                                                    : "w-64 px-3 py-2 text-center text-slate-500 hover:bg-slate-50"
                                             }
                                         >
                                             {t("matches.statsMode.all")}
