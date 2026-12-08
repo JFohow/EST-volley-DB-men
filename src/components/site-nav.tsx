@@ -66,6 +66,8 @@ function GameHighsMenu() {
 
 export function SiteNav() {
   const { t } = useTranslation();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const isWomen = pathname.startsWith("/women");
 
   return (
     <nav className="sticky top-0 z-50 bg-estonia-dark text-white shadow-lg">
@@ -74,54 +76,58 @@ export function SiteNav() {
         <div className="order-3 w-full sm:order-none sm:w-auto">
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium uppercase tracking-wide opacity-80 sm:gap-6 sm:text-sm">
             <Link
-              to="/matches"
+              to={isWomen ? "/women/matches" : "/matches"}
               className="transition-colors hover:text-estonia-blue"
               activeProps={{ className: "text-estonia-blue" }}
             >
               {t("nav.matches")}
             </Link>
 
-            <Link
-              to="/players"
-              className="transition-colors hover:text-estonia-blue"
-              activeProps={{ className: "text-estonia-blue" }}
-            >
-              {t("nav.players")}
-            </Link>
+            {isWomen ? null : (
+              <>
+                <Link
+                  to="/players"
+                  className="transition-colors hover:text-estonia-blue"
+                  activeProps={{ className: "text-estonia-blue" }}
+                >
+                  {t("nav.players")}
+                </Link>
 
-            <Link
-              to="/coaches"
-              className="transition-colors hover:text-estonia-blue"
-              activeProps={{ className: "text-estonia-blue" }}
-            >
-              {t("nav.coaches")}
-            </Link>
+                <Link
+                  to="/coaches"
+                  className="transition-colors hover:text-estonia-blue"
+                  activeProps={{ className: "text-estonia-blue" }}
+                >
+                  {t("nav.coaches")}
+                </Link>
 
-            <GameHighsMenu />
+                <GameHighsMenu />
 
-            <Link
-              to="/total-top"
-              className="transition-colors hover:text-estonia-blue"
-              activeProps={{ className: "text-estonia-blue" }}
-            >
-              {t("nav.totalTop")}
-            </Link>
+                <Link
+                  to="/total-top"
+                  className="transition-colors hover:text-estonia-blue"
+                  activeProps={{ className: "text-estonia-blue" }}
+                >
+                  {t("nav.totalTop")}
+                </Link>
 
-            <Link
-              to="/statistics"
-              className="transition-colors hover:text-estonia-blue"
-              activeProps={{ className: "text-estonia-blue" }}
-            >
-              {t("nav.statistics")}
-            </Link>
+                <Link
+                  to="/statistics"
+                  className="transition-colors hover:text-estonia-blue"
+                  activeProps={{ className: "text-estonia-blue" }}
+                >
+                  {t("nav.statistics")}
+                </Link>
 
-            <Link
-              to="/trivia"
-              className="transition-colors hover:text-estonia-blue"
-              activeProps={{ className: "text-estonia-blue" }}
-            >
-              {t("nav.trivia")}
-            </Link>
+                <Link
+                  to="/trivia"
+                  className="transition-colors hover:text-estonia-blue"
+                  activeProps={{ className: "text-estonia-blue" }}
+                >
+                  {t("nav.trivia")}
+                </Link>
+              </>
+            )}
           </div>
         </div>
 

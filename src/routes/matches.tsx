@@ -1,12 +1,18 @@
 import { useSuspenseQuery, useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { allMatchesOptions, type MatchListItem } from "@/lib/matches.queries";
+import { allMatchesOptions, type MatchesSource, type MatchListItem } from "@/lib/matches.queries";
 import { bySetNumber, formatSetScore } from "@/lib/set-scores";
 import { getUnavailableStatSet } from "@/lib/match-unavailable-stats";
 import { useTranslation } from "react-i18next";
 import { FileText } from "lucide-react";
 import MultiSelect from "@/components/ui/multi-select";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { createFileRoute, useRouter, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/matches")({
@@ -43,7 +49,7 @@ function getLocalizedCompetition(match: MatchListItem, currentLanguage: "et" | "
   return currentLanguage === "et" ? match.competition : (match.competition_en ?? match.competition);
 }
 
-function MatchesError({ error, reset }: { error: Error; reset: () => void }) {
+export function MatchesError({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
   const { reset: qReset } = useQueryErrorResetBoundary();
   return (
@@ -65,8 +71,9 @@ function MatchesError({ error, reset }: { error: Error; reset: () => void }) {
     </div>
   );
 }
-function MatchesPage() {
-  const { data: matches } = useSuspenseQuery(allMatchesOptions());
+export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
+  const { data: matches } = useSuspenseQuery(allMatchesOptions(source));
+  const linkMatches = source === "men";
   const { t, i18n } = useTranslation();
   const [matchType, setMatchType] = useState<"ALL" | "OFFICIAL" | "COMPETITIVE" | "NON_OFFICIAL">(
     "OFFICIAL",
@@ -90,8 +97,7 @@ function MatchesPage() {
               ? m.mam === true
               : true;
       const matchesCoverage =
-        statisticsCoverageFilter === "all" ||
-        m.statisticsCoverage === statisticsCoverageFilter;
+        statisticsCoverageFilter === "all" || m.statisticsCoverage === statisticsCoverageFilter;
 
       return matchesType && matchesCoverage;
     });
@@ -367,7 +373,10 @@ function MatchesPage() {
                   setStatisticsCoverageFilter(value as typeof statisticsCoverageFilter)
                 }
               >
-                <SelectTrigger className="w-full" aria-label={t("matches.filters.statisticsCoverage")}>
+                <SelectTrigger
+                  className="w-full"
+                  aria-label={t("matches.filters.statisticsCoverage")}
+                >
                   <SelectValue placeholder={t("matches.filters.allStatistics")} />
                 </SelectTrigger>
                 <SelectContent>
@@ -418,7 +427,12 @@ function MatchesPage() {
             ) : (
               <ul className="divide-y divide-slate-100">
                 {filtered.map((m) => (
-                  <MatchRow key={m.match_id} match={m} matchType={matchType} />
+                  <MatchRow
+                    key={m.match_id}
+                    match={m}
+                    matchType={matchType}
+                    linkMatches={linkMatches}
+                  />
                 ))}
               </ul>
             )}
@@ -507,9 +521,11 @@ function Segmented({
 function MatchRow({
   match,
   matchType,
+  linkMatches,
 }: {
   match: MatchListItem;
   matchType: "ALL" | "OFFICIAL" | "COMPETITIVE" | "NON_OFFICIAL";
+  linkMatches: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
@@ -541,7 +557,8 @@ function MatchRow({
       : `/match/${match.match_id}`;
   const detailLine = match.notes;
   const statsIconClass =
-    getUnavailableStatSet(match.match_unavailable_stats).size > 0 || match.statsCoverage === "partial"
+    getUnavailableStatSet(match.match_unavailable_stats).size > 0 ||
+    match.statsCoverage === "partial"
       ? "text-amber-600 hover:text-amber-700"
       : match.statsCoverage === "full"
         ? "text-emerald-600 hover:text-emerald-700"
@@ -559,8 +576,9 @@ function MatchRow({
 
   return (
     <li
-      className={`flex flex-col gap-2 px-4 py-2 transition-colors hover:bg-slate-50 md:grid md:grid-cols-13 md:items-center md:gap-3 md:px-6 ${match.am ? "bg-white" : "bg-slate-100"
-        }`}
+      className={`flex flex-col gap-2 px-4 py-2 transition-colors hover:bg-slate-50 md:grid md:grid-cols-13 md:items-center md:gap-3 md:px-6 ${
+        match.am ? "bg-white" : "bg-slate-100"
+      }`}
     >
       <div className="col-span-2 text-center text-slate-500">
         {new Date(match.match_date).toLocaleDateString("en-GB", {
@@ -576,12 +594,18 @@ function MatchRow({
 
       <div className="col-span-3 flex items-center justify-center">
         <div className={`min-w-[110px] rounded-lg px-3 py-1 text-center ${resultStyle}`}>
-          <a
-            href={scoreTarget}
-            className="font-display text-2xl leading-none underline-offset-2 hover:underline"
-          >
-            {match.estonia_sets}–{match.opponent_sets}
-          </a>
+          {linkMatches ? (
+            <a
+              href={scoreTarget}
+              className="font-display text-2xl leading-none underline-offset-2 hover:underline"
+            >
+              {match.estonia_sets}–{match.opponent_sets}
+            </a>
+          ) : (
+            <span className="font-display text-2xl leading-none">
+              {match.estonia_sets}–{match.opponent_sets}
+            </span>
+          )}
 
           {officialSetScores ? (
             <div className="mt-1 text-xs font-medium text-slate-700">{officialSetScores}</div>
@@ -608,13 +632,19 @@ function MatchRow({
       <div className="col-span-2 text-center text-sm text-slate-500">{city ?? "—"}</div>
 
       <div className="col-span-1 flex justify-center gap-1">
-        <a
-          href={`/match/${match.match_id}`}
-          title={statsTitle}
-          className={`transition-colors ${statsIconClass}`}
-        >
-          <FileText className="h-5 w-5" />
-        </a>
+        {linkMatches ? (
+          <a
+            href={`/match/${match.match_id}`}
+            title={statsTitle}
+            className={`transition-colors ${statsIconClass}`}
+          >
+            <FileText className="h-5 w-5" />
+          </a>
+        ) : (
+          <span title={statsTitle} className={statsIconClass}>
+            <FileText className="h-5 w-5" />
+          </span>
+        )}
 
         {/* additional sets link removed: match page now supports toggling official/all stats */}
       </div>

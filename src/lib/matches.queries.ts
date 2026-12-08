@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getMatchStatsCoverage } from "@/lib/match-stats-coverage";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 
@@ -62,10 +63,10 @@ type MatchCoverageAppearanceRow = {
   player_match_stats: MatchCoverageStatRow | MatchCoverageStatRow[] | null;
 };
 
-async function fetchAllMatches(): Promise<MatchListItem[]> {
+async function fetchAllMatches(db: typeof supabase): Promise<MatchListItem[]> {
   const data: Omit<MatchListItem, "statsCoverage" | "statisticsCoverage">[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data: page, error } = await supabase
+    const { data: page, error } = await db
       .from("matches")
       .select(
         "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, notes, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, additional_sets_count, match_sets(set_number, estonia_points, opponent_points), match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)",
@@ -85,7 +86,7 @@ async function fetchAllMatches(): Promise<MatchListItem[]> {
   let lastAppearanceId = 0;
 
   while (true) {
-    const { data: appearancesData, error: appearancesError } = await supabase
+    const { data: appearancesData, error: appearancesError } = await db
       .from("appearances")
       .select(
         "appearance_id, match_id, player_match_stats(points, block_points, plus_minus, serve_total, serve_aces, serve_errors, reception_total, reception_errors, reception_positive_pct, reception_excellent_pct, attack_total, attack_errors, attack_blocked, attack_kills, attack_kill_pct, attack_efficiency, break_points, set1_position, set2_position, set3_position, set4_position, set5_position, set6_position)",
@@ -117,25 +118,31 @@ async function fetchAllMatches(): Promise<MatchListItem[]> {
     lastAppearanceId = maxAppearanceId;
   }
 
-  return ((data ?? []) as Omit<MatchListItem, "statsCoverage" | "statisticsCoverage">[]).map((match) => {
-    const statsCoverage = getMatchStatsCoverage(appearancesByMatch.get(match.match_id) ?? []);
-    const statisticsCoverage =
-      statsCoverage === "full"
-        ? (getUnavailableStatSet(match.match_unavailable_stats).size > 0 ? "partial" : "full")
-        : statsCoverage === "partial"
-          ? "partial"
-          : "none";
+  return ((data ?? []) as Omit<MatchListItem, "statsCoverage" | "statisticsCoverage">[]).map(
+    (match) => {
+      const statsCoverage = getMatchStatsCoverage(appearancesByMatch.get(match.match_id) ?? []);
+      const statisticsCoverage =
+        statsCoverage === "full"
+          ? getUnavailableStatSet(match.match_unavailable_stats).size > 0
+            ? "partial"
+            : "full"
+          : statsCoverage === "partial"
+            ? "partial"
+            : "none";
 
-    return {
-      ...match,
-      statsCoverage,
-      statisticsCoverage,
-    };
-  });
+      return {
+        ...match,
+        statsCoverage,
+        statisticsCoverage,
+      };
+    },
+  );
 }
 
-export const allMatchesOptions = () =>
+export type MatchesSource = "men" | "women";
+
+export const allMatchesOptions = (source: MatchesSource = "men") =>
   queryOptions({
-    queryKey: ["matches", "all"],
-    queryFn: fetchAllMatches,
+    queryKey: ["matches", source, "all"],
+    queryFn: () => fetchAllMatches(source === "women" ? womenSupabase : supabase),
   });
