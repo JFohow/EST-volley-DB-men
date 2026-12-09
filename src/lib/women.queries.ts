@@ -17,6 +17,33 @@ export function womenMatchOptions(matchId: number) {
   });
 }
 
+export function womenMatchStatsOptions(matchId: number) {
+  return queryOptions({
+    queryKey: ["women-match-stats", matchId],
+    queryFn: async () => {
+      const { data, error } = await womenSupabase
+        .from("appearances")
+        .select(
+          `
+          appearance_id,
+          player_id,
+          shirt_number,
+          player_position_in_match,
+          sets_played_all,
+          sets_started_all,
+          on_the_bench,
+          players (first_name, last_name),
+          player_match_stats (*)
+        `,
+        )
+        .eq("match_id", matchId);
+
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
 export function womenPlayerOptions(playerId: number) {
   return queryOptions({
     queryKey: ["women-player", playerId],

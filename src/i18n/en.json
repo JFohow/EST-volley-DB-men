@@ -259,12 +259,15 @@
         "additionalSetsInfo": "Matches with additional sets have two different statistics: one for the official part, the second for the full match.",
         "sourceLink": "Source for statistics",
         "sourcesLabel": "Sources:",
+        "statsLink": "Statistics",
+        "newsLink": "News",
+        "sourceNumber": "Source {{number}}",
         "partialStatisticsNotice": "NB! Partial Statistics!",
         "womenStatsNotAvailable": "Player statistics for the women's team are not available yet.",
         "noStatistics": "No statistics found for this match",
         "statsMode": {
-            "official": "Official Match",
-            "all": "Additional Sets Included"
+            "official": "Official match",
+            "all": "With additional sets"
         },
         "additional_set_one": "{{count}} additional set",
         "additional_set_other": "{{count}} additional sets",

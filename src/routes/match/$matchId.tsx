@@ -5,6 +5,7 @@ import { UnknownStat } from "@/components/unknown-stat";
 import { getAttackErrorsCombined, hasCombinedAttackErrors } from "@/lib/attack-errors";
 import { getUnavailableStatSet, isStatBaseZero, isStatUnavailable } from "@/lib/match-unavailable-stats";
 import { bySetNumber, formatSetScore } from "@/lib/set-scores";
+import { BarChart3, Calendar, ChevronDown, Clock, ExternalLink, MapPin, Newspaper } from "lucide-react";
 import { getMatchSources, getStatsUrl } from "@/lib/match-sources";
 import { getCountryFlag } from "@/lib/country-flags";
 import { useTranslation } from "react-i18next";
@@ -68,21 +69,10 @@ function MatchStatsPage() {
     );
 
     const setsInOrder = [...(match.match_sets ?? [])].sort(bySetNumber);
-    const officialSetScores = setsInOrder
-        .filter(
-            (set: { set_number: number; estonia_points: number | null; opponent_points: number | null }) =>
-                set.set_number <= 5,
-        )
-        .map(formatSetScore)
-        .join(" • ");
-
-    const additionalSetScores = setsInOrder
-        .filter(
-            (set: { set_number: number; estonia_points: number | null; opponent_points: number | null }) =>
-                set.set_number > 5,
-        )
-        .map(formatSetScore)
-        .join(" • ");
+    const totalMinutes = setsInOrder.reduce((sum, set) => sum + (set.set_duration ?? 0), 0);
+    const officialSetCount = match.estonia_sets + match.opponent_sets;
+    const officialSets = setsInOrder.filter((set) => set.set_number <= officialSetCount);
+    const additionalSets = setsInOrder.filter((set) => set.set_number > officialSetCount);
 
     const formatStat = (value: number | null): string => {
         if (value == null) return "-";
@@ -401,122 +391,188 @@ function MatchStatsPage() {
     return (
         <div className="text-slate-900">
             <div className="mx-auto max-w-7xl px-6 py-10">
-                {/* Enhanced Match Header */}
-                <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-                    <div className="flex items-center justify-between gap-6">
-                        {/* Estonia Flag */}
-                        <div className="flex-shrink-0">
-                            <div className="text-[5rem] leading-none">{getCountryFlag("Estonia")}</div>
-                            <p className="mt-2 text-center text-base font-semibold text-slate-700">
-                                {estoniaLabel}
-                            </p>
+                {/* Match Header */}
+                <div className="relative overflow-hidden rounded-2xl bg-[#0b1f3a] text-white shadow-lg">
+                    <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-cover bg-right"
+                        style={{ backgroundImage: "url(/match-header-bg.jpg)" }}
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-br from-[#0b1f3a]/40 via-[#0f2a52]/20 to-[#13315c]/40"
+                    />
+
+                    <div className="relative flex items-center justify-between gap-6 px-8 pb-6 pt-8">
+                        <div className="flex-shrink-0 text-center">
+                            <div className="text-[4.5rem] leading-none drop-shadow-lg md:text-[7rem]">
+                                {getCountryFlag("Estonia")}
+                            </div>
+                            <p className="mt-3 text-lg font-bold uppercase tracking-wide">{estoniaLabel}</p>
                         </div>
 
-                        {/* Match Info */}
                         <div className="flex-1 text-center">
-                            <h1 className="font-display text-4xl uppercase italic">
+                            {competition && (
+                                <p className="text-sm font-semibold uppercase tracking-widest text-sky-200">
+                                    {competition}
+                                </p>
+                            )}
+                            {match.notes && <p className="mt-1 text-xs text-slate-300">{match.notes}</p>}
+
+                            <h1 className="font-display mt-1 text-7xl leading-none">
                                 {match.estonia_sets}–{match.opponent_sets}
                             </h1>
 
-                            {officialSetScores && (
-                                <div className="mt-2 text-sm font-mono text-slate-700">{officialSetScores}</div>
-                            )}
-
-                            {additionalSetScores && (
-                                <div className="mt-1 text-xs italic text-amber-600">+ {additionalSetScores}</div>
-                            )}
-
-                            <p className="mt-4 text-sm font-semibold text-slate-700">
-                                {new Date(match.match_date).toLocaleDateString("en-GB", {
-                                    day: "2-digit",
-                                    month: "long",
-                                    year: "numeric",
-                                })}
-                            </p>
-
-                            <p className="mt-2 text-sm text-slate-600">{competition}</p>
-
-                            {city && <p className="text-sm text-slate-500">📍 {city}</p>}
-
-                            <div className="mt-3 text-xs">
-                                {sourceUrl ? (
-                                    <a
-                                        href={sourceUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center text-estonia-blue hover:text-estonia-dark"
+                            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                                {officialSets.map((set) => (
+                                    <span
+                                        key={set.set_number}
+                                        className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-sm text-white"
                                     >
-                                        📊 {t("matches.sourceLink")}
-                                        <span className="ml-1">↗</span>
-                                    </a>
-                                ) : (
-                                    <span className="inline-flex items-center text-slate-500">
-                                        📊 {t("matches.sourceLink")}: N/A
+                                        {formatSetScore(set)}
                                     </span>
-                                )}
-                                {matchSources.length > 0 && (
-                                    <div className="mt-1 text-slate-600">
-                                        {t("matches.sourcesLabel")}{" "}
-                                        {matchSources.map((source, index) => (
-                                            <span key={source.number}>
-                                                {index > 0 && " "}
-                                                <a
-                                                    href={source.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-estonia-blue hover:text-estonia-dark"
-                                                >
-                                                    [{source.number}]
-                                                </a>
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
+                                ))}
                             </div>
 
+                            {additionalSets.length > 0 && (
+                                <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                                    {additionalSets.map((set) => (
+                                        <span
+                                            key={set.set_number}
+                                            className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 font-mono text-sm text-amber-200"
+                                        >
+                                            {formatSetScore(set)}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+
                             {unavailableStats.size > 0 && (
-                                <p className="mt-1 text-xs font-semibold text-amber-700">
+                                <p className="mt-3 text-xs font-semibold text-amber-300">
                                     {t("matches.partialStatisticsNotice")}
                                 </p>
                             )}
-
-                            {showStatsToggle && (
-                                <div className="mt-4 flex justify-center">
-                                    <div className="inline-flex overflow-hidden rounded-md border border-slate-200 bg-white text-xs font-semibold uppercase tracking-wide">
-                                        <button
-                                            onClick={() => setStatsMode("official")}
-                                            className={
-                                                statsMode === "official"
-                                                    ? "w-64 bg-estonia-blue px-3 py-2 text-center text-white"
-                                                    : "w-64 px-3 py-2 text-center text-slate-500 hover:bg-slate-50"
-                                            }
-                                        >
-                                            {t("matches.statsMode.official")}
-                                        </button>
-                                        <button
-                                            onClick={() => setStatsMode("all")}
-                                            className={
-                                                statsMode === "all"
-                                                    ? "w-64 bg-estonia-blue px-3 py-2 text-center text-white"
-                                                    : "w-64 px-3 py-2 text-center text-slate-500 hover:bg-slate-50"
-                                            }
-                                        >
-                                            {t("matches.statsMode.all")}
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
                         </div>
 
-                        {/* Opponent Flag */}
                         <div className="flex-shrink-0 text-center">
-                            <div className="text-[5rem] leading-none">{getCountryFlag(opponent)}</div>
-                            <p className="mt-2 text-center text-base font-semibold text-slate-700 uppercase">
-                                {opponent}
-                            </p>
+                            <div className="text-[4.5rem] leading-none drop-shadow-lg md:text-[7rem]">
+                                {getCountryFlag(match.opponent_en ?? match.opponent)}
+                            </div>
+                            <p className="mt-3 text-lg font-bold uppercase tracking-wide">{opponent}</p>
                         </div>
                     </div>
+
+                    <div className="relative flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-white/10 bg-black/20 px-8 py-4 text-sm text-slate-200">
+                        <span className="inline-flex items-center gap-2">
+                            <Calendar className="h-4 w-4 text-sky-300" aria-hidden="true" />
+                            {new Date(match.match_date).toLocaleDateString(currentLanguage === "et" ? "et-EE" : "en-GB", {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                            })}
+                        </span>
+
+                        {city && (
+                            <span className="inline-flex items-center gap-2">
+                                <MapPin className="h-4 w-4 text-sky-300" aria-hidden="true" />
+                                {city}
+                            </span>
+                        )}
+
+                        {totalMinutes > 0 && (
+                            <span className="inline-flex items-center gap-2">
+                                <Clock className="h-4 w-4 text-sky-300" aria-hidden="true" />
+                                {totalMinutes} min
+                            </span>
+                        )}
+
+                        {sourceUrl ? (
+                            <a
+                                href={sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 text-[#3988E9] hover:text-white"
+                            >
+                                <BarChart3 className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
+                                {t("matches.statsLink")}
+                                <ExternalLink className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
+                            </a>
+                        ) : (
+                            <span className="inline-flex items-center gap-2 text-slate-400">
+                                <BarChart3 className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
+                                {t("matches.statsLink")}: N/A
+                            </span>
+                        )}
+
+                        {matchSources.length === 1 && (
+                            <a
+                                href={matchSources[0].url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 text-[#3988E9] hover:text-white"
+                            >
+                                <Newspaper className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
+                                {t("matches.newsLink")}
+                                <ExternalLink className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
+                            </a>
+                        )}
+
+                        {matchSources.length > 1 && (
+                            <details className="group relative">
+                                <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[#3988E9] hover:text-white">
+                                    <Newspaper className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
+                                    {t("matches.newsLink")}
+                                    <ChevronDown
+                                        className="h-6 w-6 shrink-0 transition-transform group-open:rotate-180"
+                                        strokeWidth={2}
+                                        aria-hidden="true"
+                                    />
+                                </summary>
+                                <div className="absolute left-1/2 z-10 mt-2 min-w-40 -translate-x-1/2 rounded-lg border border-white/15 bg-[#0b1f3a] py-1 shadow-lg">
+                                    {matchSources.map((source) => (
+                                        <a
+                                            key={source.number}
+                                            href={source.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="flex items-center gap-2 whitespace-nowrap px-4 py-2 text-[#3988E9] hover:bg-white/10 hover:text-white"
+                                        >
+                                            {t("matches.sourceNumber", { number: source.number })}
+                                            <ExternalLink className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
+                                        </a>
+                                    ))}
+                                </div>
+                            </details>
+                        )}
+                    </div>
                 </div>
+
+                {showStatsToggle && (
+                    <div className="mt-4 flex justify-center">
+                        <div className="inline-flex overflow-hidden rounded-lg border border-white/15 bg-[#0b1f3a] text-xs font-semibold uppercase tracking-wide text-slate-200 shadow-sm">
+                            <button
+                                onClick={() => setStatsMode("official")}
+                                className={
+                                    statsMode === "official"
+                                        ? "w-64 bg-[#3988E9] px-3 py-2.5 text-center text-white"
+                                        : "w-64 px-3 py-2.5 text-center hover:bg-white/10"
+                                }
+                            >
+                                {t("matches.statsMode.official")}
+                            </button>
+                            <button
+                                onClick={() => setStatsMode("all")}
+                                className={
+                                    statsMode === "all"
+                                        ? "w-64 bg-[#3988E9] px-3 py-2.5 text-center text-white"
+                                        : "w-64 px-3 py-2.5 text-center hover:bg-white/10"
+                                }
+                            >
+                                {t("matches.statsMode.all")}
+                            </button>
+                        </div>
+                    </div>
+                )}
 
                 {/* Statistics Table */}
                 <div className="mt-8 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">

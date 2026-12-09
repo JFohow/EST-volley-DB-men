@@ -246,6 +246,9 @@
         "subtitle": "Kõik Eesti meeste võrkpallikoondise teadaolevad kohtumised.",
         "sourceLink": "Viide statistikale",
         "sourcesLabel": "Allikad:",
+        "statsLink": "Statistika",
+        "newsLink": "Uudis",
+        "sourceNumber": "Allikas {{number}}",
         "partialStatisticsNotice": "NB! Statistika on osaline!",
         "womenStatsNotAvailable": "Naiskonna mängijastatistika pole veel saadaval.",
         "noStatistics": "Selle kohtumise statistikat pole leitud",
@@ -263,8 +266,8 @@
         "statistics": "Statistika",
         "additionalSetsInfo": "Lisageimidega kohtumistel on kaks erinevat statistikat: üks hõlmab mängu ametlikku osa, teine kogu kohtumist.",
         "statsMode": {
-            "official": "Ametliku osa statistika",
-            "all": "Lisageimidega statistika"
+            "official": "Ametlik mäng",
+            "all": "Koos lisageimidega"
         },
         "additional_set_one": "{{count}} lisageim",
         "additional_set_other": "{{count}} lisageimi",
