@@ -1,0 +1,35 @@
+export function getCountryFlag(country: string | null | undefined): string {
+  const normalized = (country ?? "").trim().toLowerCase();
+  const map: Record<string, string> = {
+    estonia: "🇪🇪",
+    finland: "🇫🇮",
+    belgium: "🇧🇪",
+    france: "🇫🇷",
+    italy: "🇮🇹",
+    spain: "🇪🇸",
+    germany: "🇩🇪",
+    poland: "🇵🇱",
+    portugal: "🇵🇹",
+    netherlands: "🇳🇱",
+    brazil: "🇧🇷",
+    serbia: "🇷🇸",
+    slovenia: "🇸🇮",
+    turkey: "🇹🇷",
+    latvia: "🇱🇻",
+    lithuania: "🇱🇹",
+    greece: "🇬🇷",
+    croatia: "🇭🇷",
+    montenegro: "🇲🇪",
+    usa: "🇺🇸",
+    "united states": "🇺🇸",
+    uk: "🇬🇧",
+    "united kingdom": "🇬🇧",
+    sweden: "🇸🇪",
+    switzerland: "🇨🇭",
+    norway: "🇳🇴",
+    denmark: "🇩🇰",
+    "czech republic": "🇨🇿",
+    slovakia: "🇸🇰",
+  };
+  return map[normalized] ?? "🌍";
+}

@@ -260,6 +260,7 @@
         "sourceLink": "Source for statistics",
         "sourcesLabel": "Sources:",
         "partialStatisticsNotice": "NB! Partial Statistics!",
+        "womenStatsNotAvailable": "Player statistics for the women's team are not available yet.",
         "noStatistics": "No statistics found for this match",
         "statsMode": {
             "official": "Official Match",
@@ -288,6 +289,13 @@
         "match_with_additional_sets": "Match + Additional Sets"
     },
     "players": {
+        "profile": {
+            "position": "Position",
+            "birthDate": "Born",
+            "birthPlace": "Birthplace",
+            "height": "Height",
+            "handedness": "Handedness"
+        },
         "title": "Players",
         "subtitle": "All players who have represented the Estonia Men's National Volleyball Team since 1992.",
         "totalPlayers": "Total Players",

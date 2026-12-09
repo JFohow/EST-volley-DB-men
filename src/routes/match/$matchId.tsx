@@ -6,6 +6,7 @@ import { getAttackErrorsCombined, hasCombinedAttackErrors } from "@/lib/attack-e
 import { getUnavailableStatSet, isStatBaseZero, isStatUnavailable } from "@/lib/match-unavailable-stats";
 import { bySetNumber, formatSetScore } from "@/lib/set-scores";
 import { getMatchSources, getStatsUrl } from "@/lib/match-sources";
+import { getCountryFlag } from "@/lib/country-flags";
 import { useTranslation } from "react-i18next";
 import { isValidElement, useState, type ReactNode } from "react";
 
@@ -60,41 +61,7 @@ function MatchStatsPage() {
     const sourceUrl = getStatsUrl(match);
     const matchSources = getMatchSources(match);
 
-    const getCountryFlag = (country: string | null | undefined) => {
-        const normalized = (country ?? "").trim().toLowerCase();
-        const map: Record<string, string> = {
-            estonia: "🇪🇪",
-            finland: "🇫🇮",
-            belgium: "🇧🇪",
-            france: "🇫🇷",
-            italy: "🇮🇹",
-            spain: "🇪🇸",
-            germany: "🇩🇪",
-            poland: "🇵🇱",
-            portugal: "🇵🇹",
-            netherlands: "🇳🇱",
-            brazil: "🇧🇷",
-            serbia: "🇷🇸",
-            slovenia: "🇸🇮",
-            turkey: "🇹🇷",
-            latvia: "🇱🇻",
-            lithuania: "🇱🇹",
-            greece: "🇬🇷",
-            croatia: "🇭🇷",
-            montenegro: "🇲🇪",
-            usa: "🇺🇸",
-            "united states": "🇺🇸",
-            uk: "🇬🇧",
-            "united kingdom": "🇬🇧",
-            sweden: "🇸🇪",
-            switzerland: "🇨🇭",
-            norway: "🇳🇴",
-            denmark: "🇩🇰",
-            "czech republic": "🇨🇿",
-            slovakia: "🇸🇰",
-        };
-        return map[normalized] ?? "🌍";
-    };
+
 
     const hasSixthSet = players.some((p: any) =>
         (p.player_match_stats ?? []).some((r: any) => Boolean(r?.set6_position)),

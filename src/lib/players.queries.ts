@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { getMatchStatsCoverage } from "@/lib/match-stats-coverage";
 import {
@@ -13,6 +14,7 @@ export type PlayerListItem = {
     last_name: string;
     position: string | null;
     photo_url: string | null;
+    previous_last_name: string | null;
 
     amAppearances: number;
     amGamesPlayed: number;
@@ -33,7 +35,10 @@ type PlayerRow = {
     last_name: string;
     position: string | null;
     photo_url: string | null;
+    previous_last_name?: string | null;
 };
+
+export type PlayersSource = "men" | "women";
 
 type AppearanceMatchRow = {
     match_id: number;
@@ -154,15 +159,18 @@ function countPlayedSetsFromPositions(stats: AppearanceStatsRow): number {
 }
 
 
-async function fetchPlayers(): Promise<PlayerListItem[]> {
-    const playersResponse = await supabase
+async function fetchPlayers(source: PlayersSource = "men"): Promise<PlayerListItem[]> {
+    const db = source === "women" ? womenSupabase : supabase;
+    const nameHistoryColumn = source === "women" ? ", previous_last_name" : "";
+
+    const playersResponse = await db
         .from("players")
         .select(`
       player_id,
       first_name,
       last_name,
       position,
-      photo_url
+      photo_url${nameHistoryColumn}
     `);
 
     const players = playersResponse.data as PlayerRow[] | null;
@@ -173,7 +181,7 @@ async function fetchPlayers(): Promise<PlayerListItem[]> {
     let pageStart = 0;
 
     while (true) {
-        const { data: appsPage, error: appsError } = await supabase
+        const { data: appsPage, error: appsError } = await db
             .from("appearances")
             .select(`
                 player_id,
@@ -343,6 +351,8 @@ async function fetchPlayers(): Promise<PlayerListItem[]> {
         .map((p) => ({
             ...p,
 
+            previous_last_name: p.previous_last_name ?? null,
+
             amAppearances:
                 stats.get(p.player_id)?.amAppearances ?? 0,
 
@@ -376,10 +386,10 @@ async function fetchPlayers(): Promise<PlayerListItem[]> {
         );
 }
 
-export const playersOptions = () =>
+export const playersOptions = (source: PlayersSource = "men") =>
     queryOptions({
-        queryKey: ["players"],
-        queryFn: fetchPlayers,
+        queryKey: ["players", source],
+        queryFn: () => fetchPlayers(source),
     });
 
 export type PlayerMatchStatsSummary = {

@@ -73,7 +73,6 @@ export function MatchesError({ error, reset }: { error: Error; reset: () => void
 }
 export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
   const { data: matches } = useSuspenseQuery(allMatchesOptions(source));
-  const linkMatches = source === "men";
   const { t, i18n } = useTranslation();
   const [matchType, setMatchType] = useState<"ALL" | "OFFICIAL" | "COMPETITIVE" | "NON_OFFICIAL">(
     "OFFICIAL",
@@ -431,7 +430,7 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
                     key={m.match_id}
                     match={m}
                     matchType={matchType}
-                    linkMatches={linkMatches}
+                    source={source}
                   />
                 ))}
               </ul>
@@ -521,11 +520,11 @@ function Segmented({
 function MatchRow({
   match,
   matchType,
-  linkMatches,
+  source,
 }: {
   match: MatchListItem;
   matchType: "ALL" | "OFFICIAL" | "COMPETITIVE" | "NON_OFFICIAL";
-  linkMatches: boolean;
+  source: MatchesSource;
 }) {
   const { t, i18n } = useTranslation();
   const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
@@ -551,10 +550,11 @@ function MatchRow({
     .map(formatSetScore)
     .join(" • ");
   const hasAdditionalSets = match.has_additional_sets && additionalSetScores !== "";
+  const matchPath = source === "women" ? `/women/match/${match.match_id}` : `/match/${match.match_id}`;
   const scoreTarget =
-    matchType === "ALL" && hasAdditionalSets
+    source === "men" && matchType === "ALL" && hasAdditionalSets
       ? `/match/${match.match_id}/all`
-      : `/match/${match.match_id}`;
+      : matchPath;
   const detailLine = match.notes;
   const statsIconClass =
     getUnavailableStatSet(match.match_unavailable_stats).size > 0 ||
@@ -594,18 +594,12 @@ function MatchRow({
 
       <div className="col-span-3 flex items-center justify-center">
         <div className={`min-w-[110px] rounded-lg px-3 py-1 text-center ${resultStyle}`}>
-          {linkMatches ? (
-            <a
-              href={scoreTarget}
-              className="font-display text-2xl leading-none underline-offset-2 hover:underline"
-            >
-              {match.estonia_sets}–{match.opponent_sets}
-            </a>
-          ) : (
-            <span className="font-display text-2xl leading-none">
-              {match.estonia_sets}–{match.opponent_sets}
-            </span>
-          )}
+          <a
+            href={scoreTarget}
+            className="font-display text-2xl leading-none underline-offset-2 hover:underline"
+          >
+            {match.estonia_sets}–{match.opponent_sets}
+          </a>
 
           {officialSetScores ? (
             <div className="mt-1 text-xs font-medium text-slate-700">{officialSetScores}</div>
@@ -632,19 +626,9 @@ function MatchRow({
       <div className="col-span-2 text-center text-sm text-slate-500">{city ?? "—"}</div>
 
       <div className="col-span-1 flex justify-center gap-1">
-        {linkMatches ? (
-          <a
-            href={`/match/${match.match_id}`}
-            title={statsTitle}
-            className={`transition-colors ${statsIconClass}`}
-          >
-            <FileText className="h-5 w-5" />
-          </a>
-        ) : (
-          <span title={statsTitle} className={statsIconClass}>
-            <FileText className="h-5 w-5" />
-          </span>
-        )}
+        <a href={matchPath} title={statsTitle} className={`transition-colors ${statsIconClass}`}>
+          <FileText className="h-5 w-5" />
+        </a>
 
         {/* additional sets link removed: match page now supports toggling official/all stats */}
       </div>

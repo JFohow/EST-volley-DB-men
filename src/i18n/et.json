@@ -247,6 +247,7 @@
         "sourceLink": "Viide statistikale",
         "sourcesLabel": "Allikad:",
         "partialStatisticsNotice": "NB! Statistika on osaline!",
+        "womenStatsNotAvailable": "Naiskonna mängijastatistika pole veel saadaval.",
         "noStatistics": "Selle kohtumise statistikat pole leitud",
         "competitiveMatches": "Võistlusmängud",
         "officialMatches": "Ametlikud mängud",
@@ -288,6 +289,13 @@
         "match_with_additional_sets": "Mäng koos lisageimidega"
     },
     "players": {
+        "profile": {
+            "position": "Positsioon",
+            "birthDate": "Sündinud",
+            "birthPlace": "Sünnikoht",
+            "height": "Pikkus",
+            "handedness": "Käelisus"
+        },
         "title": "Mängijad",
         "subtitle": "Kõik mängijad, kes on alates 1992. aastast esindanud Eesti meeste võrkpallikoondist.",
         "totalPlayers": "Mängijaid Kokku",

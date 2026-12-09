@@ -83,6 +83,16 @@ export function SiteNav() {
               {t("nav.matches")}
             </Link>
 
+            {isWomen ? (
+              <Link
+                to="/women/players"
+                className="transition-colors hover:text-estonia-blue"
+                activeProps={{ className: "text-estonia-blue" }}
+              >
+                {t("nav.players")}
+              </Link>
+            ) : null}
+
             {isWomen ? null : (
               <>
                 <Link

@@ -1,20 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { playersOptions, type PlayerListItem } from "@/lib/players.queries";
+import { playersOptions, type PlayerListItem, type PlayersSource } from "@/lib/players.queries";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import { Link } from "@tanstack/react-router";
 import { Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/players/")({
-    component: PlayersPage,
+    component: () => <PlayersPage />,
 });
 
-function PlayersPage() {
+export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
     const { t } = useTranslation();
 
-    const { data: players } = useSuspenseQuery(playersOptions());
+    const { data: players } = useSuspenseQuery(playersOptions(source));
 
     const [search, setSearch] = useState("");
 
@@ -248,7 +249,9 @@ function PlayersPage() {
                                 </p>
                             </div>
                         ) : (
-                            sortedPlayers.map((player) => <PlayerRow key={player.player_id} player={player} />)
+                            sortedPlayers.map((player) => (
+                                <PlayerRow key={player.player_id} player={player} source={source} />
+                            ))
                         )}
                     </div>
                 </div>
@@ -258,28 +261,49 @@ function PlayersPage() {
     );
 }
 
-function getPlayerPhotoUrl(playerId: number) {
-    const { data } = supabase.storage.from("player-photos").getPublicUrl(`${playerId}.jpg`);
+function getPlayerPhotoUrl(source: PlayersSource, playerId: number) {
+    const db = source === "women" ? womenSupabase : supabase;
+    const { data } = db.storage.from("player-photos").getPublicUrl(`${playerId}.jpg`);
 
     return data.publicUrl;
 }
 
-function PlayerRow({ player }: { player: PlayerListItem }) {
+function PlayerRow({ player, source }: { player: PlayerListItem; source: PlayersSource }) {
+    const fullName = `${player.first_name} ${player.last_name}`;
+    const nameClassName = "font-semibold uppercase hover:text-estonia-blue";
+
     return (
         <div className="grid grid-cols-13 gap-3 border-t border-slate-100 px-6 py-4 transition-colors hover:bg-slate-50">
             <div className="col-span-4 flex items-center gap-3 border-r border-slate-200 pr-2">
-                <PlayerAvatar player={player} />
+                <PlayerAvatar player={player} source={source} />
 
                 <div>
-                    <Link
-                        to="/players/$playerId"
-                        params={{
-                            playerId: String(player.player_id),
-                        }}
-                        className="font-semibold uppercase hover:text-estonia-blue"
-                    >
-                        {player.first_name} {player.last_name}
-                    </Link>
+                    {source === "men" ? (
+                        <Link
+                            to="/players/$playerId"
+                            params={{
+                                playerId: String(player.player_id),
+                            }}
+                            className={nameClassName}
+                        >
+                            {fullName}
+                        </Link>
+                    ) : (
+                        <Link
+                            to="/women/players/$playerId"
+                            params={{
+                                playerId: String(player.player_id),
+                            }}
+                            className={nameClassName}
+                        >
+                            {fullName}
+                        </Link>
+                    )}
+                    {player.previous_last_name ? (
+                        <span className="ml-1 font-normal uppercase text-slate-500">
+                            ({player.previous_last_name})
+                        </span>
+                    ) : null}
 
                     <div className="mt-1 text-xs uppercase tracking-wider text-slate-500">
                         {player.position ?? "—"}
@@ -307,10 +331,10 @@ function PlayerRow({ player }: { player: PlayerListItem }) {
         </div>
     );
 }
-function PlayerAvatar({ player }: { player: PlayerListItem }) {
+function PlayerAvatar({ player, source }: { player: PlayerListItem; source: PlayersSource }) {
     const [showFallback, setShowFallback] = useState(false);
 
-    const photoUrl = getPlayerPhotoUrl(player.player_id);
+    const photoUrl = getPlayerPhotoUrl(source, player.player_id);
 
     if (showFallback) {
         return (

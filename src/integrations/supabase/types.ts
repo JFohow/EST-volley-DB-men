@@ -423,9 +423,11 @@ export type Database = {
           height_cm: number | null
           last_name: string
           place_of_birth: string | null
+          name_changed_on: string | null
           player_id: number
           position: string | null
           photo_url: string | null
+          previous_last_name: string | null
         }
         Insert: {
           birth_county?: string | null
@@ -437,8 +439,10 @@ export type Database = {
           last_name: string
           place_of_birth?: string | null
           player_id?: number
+          name_changed_on?: string | null
           position?: string | null
           photo_url?: string | null
+          previous_last_name?: string | null
         }
         Update: {
           birth_county?: string | null
@@ -448,10 +452,12 @@ export type Database = {
           handedness?: string | null
           height_cm?: number | null
           last_name?: string
+          name_changed_on?: string | null
           place_of_birth?: string | null
           player_id?: number
           position?: string | null
           photo_url?: string | null
+          previous_last_name?: string | null
         }
         Relationships: []
       }
