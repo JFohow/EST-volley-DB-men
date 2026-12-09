@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { womenSupabase } from "@/integrations/supabase/women-client";
 import { womenPlayerOptions } from "@/lib/women.queries";
+import { InfoCard } from "@/routes/players/$playerId";
 
 export const Route = createFileRoute("/women/players/$playerId")({
   loader: ({ context, params }) =>
@@ -39,7 +40,7 @@ function WomenPlayerPage() {
     <div>
       <header className="bg-estonia-dark px-4 py-10 text-white sm:px-6 sm:py-12 lg:px-14">
         <div className="mx-auto max-w-[1480px]">
-          <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-8">
+          <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)_320px] xl:grid-cols-[240px_minmax(0,1fr)_360px] xl:gap-8">
             <PlayerPhoto
               playerId={player.player_id}
               firstName={player.first_name}
@@ -47,7 +48,7 @@ function WomenPlayerPage() {
             />
 
             <div>
-              <h1 className="text-center font-display text-4xl uppercase italic sm:text-5xl lg:text-left">
+              <h1 className="text-center font-display text-4xl uppercase sm:text-5xl lg:text-left">
                 {player.first_name} {player.last_name}
                 {player.previous_last_name ? (
                   <span className="ml-3 text-2xl not-italic text-white/60 sm:text-3xl">
@@ -78,6 +79,11 @@ function WomenPlayerPage() {
                   <ProfileField label={t("players.handedness")} value={`✋ ${player.handedness ?? "N/A"}`} />
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-4 lg:justify-self-end lg:w-full lg:max-w-[360px]">
+              <InfoCard title={t("players.national_team_debut")} />
+              <InfoCard title={t("players.last_match")} />
             </div>
           </div>
         </div>

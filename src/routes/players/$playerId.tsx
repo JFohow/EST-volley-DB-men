@@ -746,7 +746,7 @@ function PlayerPage() {
                             className="mx-auto h-56 w-44 rounded-2xl border-2 border-white/20 object-cover sm:h-64 sm:w-48 lg:mx-0"
                         />
                         <div>
-                            <h1 className="text-center font-display text-4xl uppercase italic sm:text-5xl lg:text-left">
+                            <h1 className="text-center font-display text-4xl uppercase sm:text-5xl lg:text-left">
                                 {player.first_name} {player.last_name}
                             </h1>
 
@@ -1245,7 +1245,7 @@ function PlayerPage() {
     );
 }
 
-function InfoCard({
+export function InfoCard({
     title,
     date,
     opponent,
