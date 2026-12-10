@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import MultiSelect from "@/components/ui/multi-select";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
+import { formatDateDMY } from "@/lib/format-date";
 import { fetchPlayer } from "@/lib/players.queries";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 import { pickStatsRow } from "@/lib/stats-version";
@@ -314,7 +315,7 @@ function PlayerPage() {
 
             if (!seen.has(a.match_id)) {
                 seen.add(a.match_id);
-                const dateLabel = new Date(match.match_date).toLocaleDateString("en-GB");
+                const dateLabel = formatDateDMY(match.match_date);
                 const scoreLabel = `${match.estonia_sets}-${match.opponent_sets}`;
                 values.push({
                     id: a.match_id,
@@ -768,7 +769,7 @@ function PlayerPage() {
                                         <div className="mt-1 flex items-center gap-2">
                                             <Cake className={INFO_ICON_CLASS} aria-hidden />
                                             {player.birth_date
-                                                ? new Date(player.birth_date).toLocaleDateString("en-GB")
+                                                ? formatDateDMY(player.birth_date)
                                                 : "N/A"}
                                             {age ? ` (${age})` : ""}
                                         </div>
@@ -1071,7 +1072,7 @@ function PlayerPage() {
                                                     )}
                                                 </td>
                                                 <td className="px-3 py-2 text-center text-sm text-white/85">
-                                                    {match ? new Date(match.match_date).toLocaleDateString("en-GB") : "—"}
+                                                    {match ? formatDateDMY(match.match_date) : "—"}
                                                 </td>
                                                 <td className="px-3 py-2 text-sm text-white/85">
                                                     {match ? (getLocalizedCompetition(match) ?? "—") : "—"}
@@ -1160,7 +1161,7 @@ function PlayerPage() {
                                                                                     </Link>
                                                                                 </td>
                                                                                 <td className="px-2 py-2 text-center text-sm text-white/85">
-                                                                                    {new Date(topMatch.match_date).toLocaleDateString("en-GB")}
+                                                                                    {formatDateDMY(topMatch.match_date)}
                                                                                 </td>
                                                                                 <td className="px-2 py-2 text-sm text-white/85">
                                                                                     {getLocalizedCompetition(topMatch) ?? "—"}
@@ -1215,7 +1216,7 @@ function PlayerPage() {
                                     <tr key={a.appearance_id} className={`border-t border-white/10 ${match.am ? "bg-transparent" : "bg-white/5"}`}>
                                         <td className="px-3 py-2.5 text-center text-sm text-white/60">{index + 1}</td>
                                         <td className="px-3 py-2.5 text-sm text-white/85">
-                                            {new Date(match.match_date).toLocaleDateString("en-GB")}
+                                            {formatDateDMY(match.match_date)}
                                         </td>
                                         <td className="px-3 py-2.5 text-sm text-white/85">{getLocalizedOpponent(match)}</td>
                                         <td className="px-3 py-2.5 text-center text-sm">
@@ -1262,7 +1263,7 @@ export function InfoCard({
 
             <div className="mt-2 text-center">
                 <div className="font-semibold">
-                    {date ? new Date(date).toLocaleDateString("en-GB") : "N/A"}
+                    {date ? formatDateDMY(date) : "N/A"}
                 </div>
 
                 <div className="mt-1 text-sm text-white/80">{opponent ? `vs ${opponent}` : "N/A"}</div>

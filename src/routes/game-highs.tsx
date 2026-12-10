@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import {
   gameHighsOptions,
@@ -13,7 +13,6 @@ import {
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
   TableRow,
 } from "@/components/ui/table";
 import MultiSelect from "@/components/ui/multi-select";
@@ -596,6 +595,7 @@ function GameHighsPage() {
     return { teamTotalsByMatch: teamTotals, oppErrorsByMatch: oppErrors };
   }, [teamTotalRows]);
   const { view } = Route.useSearch();
+  const navigate = useNavigate({ from: "/game-highs" });
   const viewMode = view === "team" ? "TEAM" : "PLAYERS";
   const [selectedPosition, setSelectedPosition] = useState<string>("ALL");
   const isSetFilter = selectedPosition === "SET";
@@ -1179,11 +1179,7 @@ function GameHighsPage() {
           value: formatCategoryValue(getCategoryValue(row, metric), metric),
           opponent: getLocalizedOpponent(row),
           score: row.score,
-          date: new Date(row.matchDate).toLocaleDateString("en-GB", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          }),
+          date: formatGameHighDate(row.matchDate),
           competition: getLocalizedCompetition(row) ?? "—",
           matchHref: row.mam === true ? `/match/${row.matchId}/all` : `/match/${row.matchId}`,
         };
@@ -1898,11 +1894,7 @@ function GameHighsPage() {
             match.maxSetOpponentPoints != null
               ? match.maxEstoniaSetPoints > match.maxSetOpponentPoints
               : null,
-          date: new Date(match.matchDate).toLocaleDateString("en-GB", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          }),
+          date: formatGameHighDate(match.matchDate),
           competition: isEstonian
             ? (match.competition ?? "—")
             : (match.competitionEn ?? match.competition ?? "—"),
@@ -1988,13 +1980,7 @@ function GameHighsPage() {
         ),
         opponent: best ? (isEstonian ? best.opponent : (best.opponentEn ?? best.opponent)) : "—",
         score: best?.score ?? "—",
-        date: best
-          ? new Date(best.matchDate).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })
-          : "—",
+        date: best ? formatGameHighDate(best.matchDate) : "—",
         competition: best
           ? isEstonian
             ? (best.competition ?? "—")
@@ -2016,8 +2002,6 @@ function GameHighsPage() {
     teamTotalsByMatch,
     oppErrorsByMatch,
   ]);
-
-  const positionButtonsDisabled = viewMode === "TEAM";
 
   const gameHighBlockLabels: Record<GameHighBlock, string> = {
     general: t("gameHighs.categories.blockGeneral"),
@@ -2081,10 +2065,59 @@ function GameHighsPage() {
     selectedOpponent,
   ]);
 
+  const playerColumnHeaders = (
+    <>
+      <TableHead className="p-3 text-left">{isEstonian ? "Kategooria" : "Category"}</TableHead>
+      <TableHead className="p-3 text-left">{t("gameHighs.table.name")}</TableHead>
+      <TableHead className="p-3 text-center">{t("gameHighs.table.value")}</TableHead>
+      <TableHead className="p-3 text-left">{t("gameHighs.table.opponent")}</TableHead>
+      <TableHead className="p-3 text-center">{isEstonian ? "Skoor" : "Score"}</TableHead>
+      <TableHead className="p-3 text-center">{t("gameHighs.table.date")}</TableHead>
+      <TableHead className="p-3 text-left">{t("gameHighs.table.competition")}</TableHead>
+      <TableHead className="p-3 text-center">Top 10</TableHead>
+    </>
+  );
+
+  const teamColumnHeaders = (
+    <>
+      <TableHead className="p-3 text-left">{isEstonian ? "Kategooria" : "Category"}</TableHead>
+      <TableHead className="p-3 text-center">{t("gameHighs.table.value")}</TableHead>
+      <TableHead className="p-3 text-left">{t("gameHighs.table.opponent")}</TableHead>
+      <TableHead className="p-3 text-center">{isEstonian ? "Skoor" : "Score"}</TableHead>
+      <TableHead className="p-3 text-center">{t("gameHighs.table.date")}</TableHead>
+      <TableHead className="p-3 text-left">{t("gameHighs.table.competition")}</TableHead>
+      <TableHead className="p-3 text-center">Top 10</TableHead>
+    </>
+  );
+
   return (
-    <main className="mx-auto w-full max-w-[1400px] px-6 py-10 text-slate-900">
+    <main className="mx-auto w-full max-w-[1400px] px-6 py-6 text-slate-900">
+      <div className="mb-4 flex justify-center gap-3">
+        {(
+          [
+            { value: "players", label: t("nav.gameHighsByPlayers") },
+            { value: "team", label: t("nav.gameHighsByNation") },
+          ] as const
+        ).map((option) => {
+          const isActive = viewMode === (option.value === "team" ? "TEAM" : "PLAYERS");
+          return (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => navigate({ search: { view: option.value } })}
+              className={`h-12 rounded-md border px-8 text-sm font-semibold uppercase tracking-wide transition ${
+                isActive
+                  ? "border-estonia-blue bg-estonia-blue text-white"
+                  : "border-white/20 bg-white/5 text-white/80 hover:bg-white/10"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
       <div className="mb-6 text-white">
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className={`grid gap-5 ${viewMode === "PLAYERS" ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
           <div className="text-center">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
               {t("gameHighs.filters.matchType")}
@@ -2112,30 +2145,29 @@ function GameHighsPage() {
             </div>
           </div>
 
-          <div className="text-center">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
-              {t("gameHighs.filters.position")}
+          {viewMode === "PLAYERS" && (
+            <div className="text-center">
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
+                {t("gameHighs.filters.position")}
+              </div>
+              <div className="mx-auto grid w-full max-w-[440px] grid-cols-3 gap-2">
+                {positions.map((position) => (
+                  <button
+                    key={position}
+                    type="button"
+                    onClick={() => setSelectedPosition(position)}
+                    className={`h-10 w-full rounded-md border px-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
+                      selectedPosition === position
+                        ? "border-estonia-blue bg-estonia-blue text-white"
+                        : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
+                    }`}
+                  >
+                    {position === "ALL" ? "ALL" : position}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div
-              className={`mx-auto grid w-full max-w-[440px] grid-cols-3 gap-2 ${positionButtonsDisabled ? "opacity-45" : ""}`}
-            >
-              {positions.map((position) => (
-                <button
-                  key={position}
-                  type="button"
-                  disabled={positionButtonsDisabled}
-                  onClick={() => setSelectedPosition(position)}
-                  className={`h-10 w-full rounded-md border px-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
-                    selectedPosition === position
-                      ? "border-estonia-blue bg-estonia-blue text-white"
-                      : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
-                  }`}
-                >
-                  {position === "ALL" ? "ALL" : position}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           <div className="text-center">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
@@ -2207,41 +2239,13 @@ function GameHighsPage() {
       </div>
       {viewMode === "PLAYERS" && (
         <section>
-          <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-white">
-            {isEstonian ? "Mängijate mängu maksimumid" : "Game Highs by Players"}
+          <h2 className="mb-4 text-center font-display text-2xl uppercase text-white">
+            {isEstonian ? "Mängijate rekordid" : "Player Records"}
           </h2>
 
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="min-w-[1180px]">
               <Table className="min-w-full">
-                <TableHeader>
-                  <TableRow className="bg-slate-50">
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">
-                      Category
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">
-                      {t("gameHighs.table.name")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                      {t("gameHighs.table.value")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">
-                      {t("gameHighs.table.opponent")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                      Score
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                      {t("gameHighs.table.date")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">
-                      {t("gameHighs.table.competition")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                      Top 10
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
                 <TableBody>
                   {playerGameHighRows.map((row, index) => (
                     <Fragment key={row.key}>
@@ -2252,6 +2256,9 @@ function GameHighsPage() {
                           colSpan={8}
                           onToggle={() => toggleBlock(GAME_HIGH_BLOCK_BY_KEY[row.key])}
                         />
+                      )}
+                      {openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]] && isGameHighBlockStart(playerGameHighRows, index) && (
+                        <TableRow className="bg-slate-50">{playerColumnHeaders}</TableRow>
                       )}
 
                       <TableRow
@@ -2388,7 +2395,7 @@ function GameHighsPage() {
                                       {t("gameHighs.table.opponent")}
                                     </th>
                                     <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                                      Score
+                                      {isEstonian ? "Skoor" : "Score"}
                                     </th>
                                     <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                                       {t("gameHighs.table.date")}
@@ -2509,38 +2516,13 @@ function GameHighsPage() {
 
       {viewMode === "TEAM" && (
         <section>
-          <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-white">
-            {isEstonian ? "Koondise Ühe mängu parimad" : "National Team Game Highs"}
+          <h2 className="mb-4 text-center font-display text-2xl uppercase text-white">
+            {isEstonian ? "Koondise rekordid" : "National Team Records"}
           </h2>
 
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="min-w-[980px]">
               <Table className="min-w-full">
-                <TableHeader>
-                  <TableRow className="bg-slate-50">
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">
-                      Category
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                      {t("gameHighs.table.value")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">
-                      {t("gameHighs.table.opponent")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                      Score
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                      {t("gameHighs.table.date")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-left">
-                      {t("gameHighs.table.competition")}
-                    </TableHead>
-                    <TableHead className="sticky top-0 z-20 bg-slate-50 p-3 text-center">
-                      Top 10
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
                 <TableBody>
                   {teamGameHighRows.map((row, index) => (
                     <Fragment key={row.rowId}>
@@ -2551,6 +2533,9 @@ function GameHighsPage() {
                           colSpan={7}
                           onToggle={() => toggleBlock(GAME_HIGH_BLOCK_BY_KEY[row.key])}
                         />
+                      )}
+                      {openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]] && isGameHighBlockStart(teamGameHighRows, index) && (
+                        <TableRow className="bg-slate-50">{teamColumnHeaders}</TableRow>
                       )}
 
                       <TableRow
@@ -2683,7 +2668,7 @@ function GameHighsPage() {
                                       </th>
                                     )}
                                     <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                                      Score
+                                      {isEstonian ? "Skoor" : "Score"}
                                     </th>
                                     <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                                       {t("gameHighs.table.date")}
@@ -2977,6 +2962,13 @@ function getTopTenValueLabel(metric: string): string {
   };
 
   return labels[metric] ?? "VALUE";
+}
+
+function formatGameHighDate(value: string): string {
+  const date = new Date(value);
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${day}.${month}.${date.getFullYear()}`;
 }
 
 function formatCategoryValue(value: number | null, category: GameHighCategory): string {

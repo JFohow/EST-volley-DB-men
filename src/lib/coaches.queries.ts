@@ -105,6 +105,9 @@ export type CoachDetails = {
     birth_date: string | null;
     birth_country: string | null;
     debut_date: string | null;
+    nationality?: string | null;
+    nationality_en?: string | null;
+    date_of_death?: string | null;
 };
 
 export type CoachMatch = {
@@ -113,6 +116,7 @@ export type CoachMatch = {
     opponent: string;
     opponent_en: string | null;
     competition: string | null;
+    competition_en: string | null;
     estonia_sets: number;
     opponent_sets: number;
     vm: boolean | null;
@@ -143,6 +147,7 @@ async function fetchCoach(coachId: number): Promise<CoachPageData> {
             opponent,
             opponent_en,
             competition,
+            competition_en,
             estonia_sets,
             opponent_sets,
             vm,

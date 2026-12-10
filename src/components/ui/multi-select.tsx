@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 export default function MultiSelect<T extends { value: string; label: string }>({
     options,
@@ -19,6 +20,7 @@ export default function MultiSelect<T extends { value: string; label: string }>(
     maxHeight?: number;
     searchable?: boolean;
 }) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [filter, setFilter] = useState("");
     const rootRef = useRef<HTMLDivElement | null>(null);
@@ -100,8 +102,7 @@ export default function MultiSelect<T extends { value: string; label: string }>(
                                     onClick={() => onChange(["all"])}
                                     className="w-full rounded-md border border-estonia-blue/50 bg-estonia-blue/20 px-2 py-1.5 text-left text-[12px] font-semibold uppercase tracking-wide text-white hover:bg-estonia-blue/40"
                                 >
-                                    All
-                                </button>
+                                    {t("common.selectAll")}                                </button>
                             </div>
 
                             {filtered.map((o) => (
@@ -133,14 +134,14 @@ export default function MultiSelect<T extends { value: string; label: string }>(
                                 }}
                                 className="rounded-md border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-rose-200 transition hover:bg-rose-500/25"
                             >
-                                Clear
+                                {t("common.clear")}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
                                 className="rounded-md border border-estonia-blue bg-estonia-blue px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white transition hover:opacity-90"
                             >
-                                Done
+                                {t("common.done")}
                             </button>
                         </div>
                     </div>

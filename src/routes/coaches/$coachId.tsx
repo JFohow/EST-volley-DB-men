@@ -2,7 +2,11 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CalendarDays, Flag } from "lucide-react";
+import { getCountryFlag } from "@/lib/country-flags";
 import { coachOptions, type CoachPageData } from "@/lib/coaches.queries";
+
+const INFO_ICON_CLASS = "h-4 w-4 shrink-0 text-[#3988E9]";
 
 export const Route = createFileRoute("/coaches/$coachId")({
     component: CoachPage,
@@ -22,19 +26,32 @@ function CoachPage() {
 
     const coach = data.coach;
     const matches = data.matches;
-    const lastMatchDate = data.lastMatchDate;
     const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
     const [matchMode, setMatchMode] = useState<"official" | "competitive" | "all">("official");
 
     const formatDate = (dateString: string | null): string => {
         if (!dateString) return "-";
-        const date = new Date(dateString);
-        return date.toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "long",
-            year: "numeric",
-        });
+        const [year, month, day] = dateString.slice(0, 10).split("-");
+        return `${day}.${month}.${year}`;
     };
+
+    const calculateAge = (birthDate: string | null, endDate: string | null): number | null => {
+        if (!birthDate) return null;
+        const [birthYear, birthMonth, birthDay] = birthDate.slice(0, 10).split("-").map(Number);
+        const [endYear, endMonth, endDay] = endDate
+            ? endDate.slice(0, 10).split("-").map(Number)
+            : (() => {
+                const now = new Date();
+                return [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+            })();
+        let age = endYear - birthYear;
+        if (endMonth < birthMonth || (endMonth === birthMonth && endDay < birthDay)) {
+            age--;
+        }
+        return age;
+    };
+
+    const age = calculateAge(coach.birth_date, coach.date_of_death ?? null);
 
     const getMatchType = (match: typeof matches[number]): "VM" | "AM" | "MAM" | null => {
         if (match.vm) return "VM";
@@ -62,8 +79,6 @@ function CoachPage() {
             ),
         [matches]
     );
-
-    const debutMatchDate = sortedMatches[0]?.match_date ?? coach.debut_date ?? null;
 
     const formatPercent = (value: number): string => `${Math.round(value * 10) / 10}%`;
 
@@ -111,13 +126,6 @@ function CoachPage() {
     const competitiveSummary = buildSummary(competitiveMatches);
     const allSummary = buildSummary(allMatches);
 
-    const birthCountry = i18n.language?.startsWith("et") && coach.birth_country === "Estonia" ? "Eesti" : coach.birth_country;
-
-    const dateOfBirthLabel = currentLanguage === "et" ? "Sünniaeg" : "Date of Birth";
-    const nationalityLabel = currentLanguage === "et" ? "Rahvus" : "Nationality";
-    const nationalTeamDebutLabel = currentLanguage === "et" ? "Rahvuskoondise debüüt" : "National Team Debut";
-    const lastMatchLabel = currentLanguage === "et" ? "Viimane mäng" : "Last Match";
-    const matchHistoryTitle = currentLanguage === "et" ? "Kõik mängud" : "Match History";
     const dateLabel = currentLanguage === "et" ? "Kuupäev" : "Date";
     const opponentLabel = currentLanguage === "et" ? "Vastane" : "Opponent";
     const scoreLabel = currentLanguage === "et" ? "Tulemus" : "Score";
@@ -131,7 +139,7 @@ function CoachPage() {
         <div className="text-white">
             <header className="px-4 pb-4 pt-4 text-white sm:px-6">
                 <div className="mx-auto max-w-7xl">
-                    <div className="grid gap-8 lg:grid-cols-[220px_260px_260px_340px]">
+                    <div className="grid gap-8 lg:grid-cols-[220px_1fr_auto]">
                         {coach.photo_url ? (
                             <img
                                 src={coach.photo_url}
@@ -144,38 +152,46 @@ function CoachPage() {
                             </div>
                         )}
 
-                        <div className="col-span-2">
-                            <h1 className="font-display text-5xl uppercase italic">
+                        <div className="lg:self-center">
+                            <h1 className="text-center font-display text-4xl uppercase sm:text-5xl lg:text-left">
                                 {coach.first_name} {coach.last_name}
                             </h1>
 
-                            <div className="mt-8 grid gap-x-16 gap-y-4 text-white/80 md:grid-cols-1">
-                                <div className="space-y-5">
-                                    <div>
-                                        <div className="text-xs uppercase tracking-widest text-white/50">
-                                            {dateOfBirthLabel}
-                                        </div>
-                                        <div className="mt-1">🎂 {formatDate(coach.birth_date)}</div>
-                                    </div>
+                            <div className="mt-6 space-y-4 text-white/80">
+                                <div className="flex items-center gap-2">
+                                    <CalendarDays className={INFO_ICON_CLASS} aria-hidden />
+                                    <span>
+                                        {formatDate(coach.birth_date)}
+                                        {coach.date_of_death ? ` – ${formatDate(coach.date_of_death)}` : ""}
+                                        {age !== null && ` (${age})`}
+                                    </span>
+                                </div>
 
-                                    <div>
-                                        <div className="text-xs uppercase tracking-widest text-white/50">
-                                            {nationalityLabel}
-                                        </div>
-                                        <div className="mt-1">🌍 {birthCountry || "-"}</div>
-                                    </div>
+                                <div className="flex items-center gap-2">
+                                    <Flag className={INFO_ICON_CLASS} aria-hidden />
+                                    <span>
+                                        {(currentLanguage === "en" ? coach.nationality_en : coach.nationality) ?? "-"}
+                                        {coach.nationality_en ? ` ${getCountryFlag(coach.nationality_en)}` : ""}
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="space-y-4">
-                            <HeaderDateCard
-                                title={nationalTeamDebutLabel}
-                                date={debutMatchDate}
+                        <div className="grid grid-cols-3 gap-3 lg:w-[680px] lg:self-start">
+                            <ResultCard
+                                title={officialGamesLabel}
+                                total={officialSummary.total}
+                                winPct={formatPercent(officialSummary.winPct)}
                             />
-                            <HeaderDateCard
-                                title={lastMatchLabel}
-                                date={lastMatchDate}
+                            <ResultCard
+                                title={competitiveGamesLabel}
+                                total={competitiveSummary.total}
+                                winPct={formatPercent(competitiveSummary.winPct)}
+                            />
+                            <ResultCard
+                                title={allGamesLabel}
+                                total={allSummary.total}
+                                winPct={formatPercent(allSummary.winPct)}
                             />
                         </div>
                     </div>
@@ -183,38 +199,6 @@ function CoachPage() {
             </header>
 
             <main className="mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10">
-                <section className="mb-10">
-                    <div className="grid gap-4 md:grid-cols-3">
-                        <ResultCard
-                            title={officialGamesLabel}
-                            total={officialSummary.total}
-                            wins={officialSummary.wins}
-                            losses={officialSummary.losses}
-                            winPct={formatPercent(officialSummary.winPct)}
-                        />
-
-                        <ResultCard
-                            title={competitiveGamesLabel}
-                            total={competitiveSummary.total}
-                            wins={competitiveSummary.wins}
-                            losses={competitiveSummary.losses}
-                            winPct={formatPercent(competitiveSummary.winPct)}
-                        />
-
-                        <ResultCard
-                            title={allGamesLabel}
-                            total={allSummary.total}
-                            wins={allSummary.wins}
-                            losses={allSummary.losses}
-                            winPct={formatPercent(allSummary.winPct)}
-                        />
-                    </div>
-                </section>
-
-                <h2 className="mb-6 font-display text-3xl uppercase italic text-white">
-                    {matchHistoryTitle}
-                </h2>
-
                 <div className="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {(["official", "competitive", "all"] as const).map((mode) => (
                         <button
@@ -255,7 +239,7 @@ function CoachPage() {
                                     </div>
 
                                     <div className="col-span-2 text-white">
-                                        {new Date(match.match_date).toLocaleDateString("en-GB")}
+                                        {formatDate(match.match_date)}
                                     </div>
 
                                     <div className="col-span-3 text-white">
@@ -275,7 +259,7 @@ function CoachPage() {
                                     </div>
 
                                     <div className="col-span-4 text-white/85">
-                                        {match.competition || "-"}
+                                        {(currentLanguage === "en" ? match.competition_en : match.competition) || "-"}
                                     </div>
                                 </div>
                             ))
@@ -294,47 +278,19 @@ function CoachPage() {
 function ResultCard({
     title,
     total,
-    wins,
-    losses,
     winPct,
 }: {
     title: string;
     total: number;
-    wins: number;
-    losses: number;
     winPct: string;
 }) {
     return (
-        <div className="rounded-2xl border border-white/15 bg-white/5 p-5">
-            <div className="text-center text-xs font-bold uppercase tracking-[0.2em] text-white/55">
+        <div className="flex h-full min-h-[8.5rem] flex-col items-center justify-between rounded-2xl border border-white/15 bg-white/5 p-4 text-center">
+            <div className="flex h-8 items-center text-[11px] font-bold uppercase leading-tight tracking-[0.12em] text-white/55">
                 {title}
             </div>
-            <div className="mt-3 text-center text-3xl font-black text-white">
-                {total}
-                <span className="ml-2 text-xl font-bold text-white/85">({wins} - {losses})</span>
-            </div>
-            <div className="mt-2 text-center text-sm font-bold uppercase tracking-wide text-white/85">
-                WIN%: {winPct}
-            </div>
-        </div>
-    );
-}
-
-function HeaderDateCard({
-    title,
-    date,
-}: {
-    title: string;
-    date: string | null;
-}) {
-    return (
-        <div className="rounded-lg border border-white/20 bg-white/5 p-3">
-            <div className="text-center text-[11px] uppercase tracking-[0.2em] text-white/60">
-                {title}
-            </div>
-            <div className="mt-2 text-center text-sm font-semibold text-white">
-                {date ? new Date(date).toLocaleDateString("en-GB") : "-"}
-            </div>
+            <div className="text-3xl font-black leading-none text-white">{total}</div>
+            <div className="text-sm font-bold text-white/85">{winPct}</div>
         </div>
     );
 }

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, ClipboardList, House, Trophy, Users } from "lucide-react";
+import { BarChart3, CalendarDays, CircleHelp, ClipboardList, House, ListOrdered, Trophy, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { CSSProperties } from "react";
 import i18n from "@/i18n";
@@ -39,49 +39,6 @@ function TeamSwitcher() {
 }
 
 const NAV_ICON_CLASS = "h-6 w-6 shrink-0 text-[#3988E9]";
-
-function RecordsMenu() {
-  const { t } = useTranslation();
-  const pathname = useLocation({ select: (location) => location.pathname });
-  const isActive =
-    pathname.startsWith("/game-highs") ||
-    pathname.startsWith("/total-top") ||
-    pathname.startsWith("/trivia");
-  const menuLinkClass =
-    "block whitespace-nowrap px-4 py-2 text-xs font-medium uppercase tracking-wide transition-colors hover:bg-white/10 hover:text-[#2563EB] sm:text-sm";
-
-  return (
-    <div className="group relative">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        className={`flex items-center gap-2 uppercase tracking-wide transition-colors hover:text-[#2563EB] ${isActive ? "text-[#2563EB]" : ""}`}
-      >
-        <Trophy className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
-        {t("nav.recordsTrivia")}{" "}
-        <span aria-hidden="true" className="text-[10px] opacity-70">
-          ▾
-        </span>
-      </button>
-      <div className="invisible absolute left-0 top-full z-50 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-        <div className="rounded-md border border-white/10 bg-[#071A3B] py-2 shadow-lg">
-          <Link to="/game-highs" search={{ view: "players" }} className={menuLinkClass}>
-            {t("nav.gameHighsByPlayers")}
-          </Link>
-          <Link to="/game-highs" search={{ view: "team" }} className={menuLinkClass}>
-            {t("nav.gameHighsByNation")}
-          </Link>
-          <Link to="/total-top" className={menuLinkClass}>
-            {t("nav.totalTop")}
-          </Link>
-          <Link to="/trivia" className={menuLinkClass}>
-            {t("nav.trivia")}
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function SiteNav() {
   const { t } = useTranslation();
@@ -146,7 +103,35 @@ export function SiteNav() {
                   {t("nav.statistics")}
                 </Link>
 
-                <RecordsMenu />
+                <Link
+                  to="/game-highs"
+                  search={{ view: "players" }}
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+                >
+                  <Trophy className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.gameRecords")}
+                </Link>
+
+                <Link
+                  to="/total-top"
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+                >
+                  <ListOrdered className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.totalTop")}
+                </Link>
+
+
+                <Link
+                  to="/trivia"
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+                >
+                  <CircleHelp className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.trivia")}
+                </Link>
+
               </>
             )}
           </div>

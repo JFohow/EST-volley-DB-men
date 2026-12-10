@@ -1,13 +1,12 @@
 {
     "nav": {
         "home": "Avaleht",
-        "recordsTrivia": "Rekordid ja trivia",
         "matches": "Mängud",
         "players": "Mängijad",
         "coaches": "Peatreenerid",
-        "gameHighs": "Mängu maksimumid",
-        "gameHighsByPlayers": "Mängu maksimumid mängijate lõikes",
-        "gameHighsByNation": "Mängu maksimumid koondise lõikes",
+        "gameRecords": "Rekordid",
+        "gameHighsByPlayers": "Mängijate rekordid",
+        "gameHighsByNation": "Koondise rekordid",
         "totalTop": "Edetabelid",
         "statistics": "Statistika",
         "trivia": "Trivia"
@@ -188,6 +187,9 @@
     "currentCategory": "Valitud kategooria",
     "common": {
         "search": "Otsi",
+        "selectAll": "KÕIK",
+        "clear": "TÜHJENDA",
+        "done": "VALMIS",
         "year": "Aasta",
         "wins": "Võidud",
         "draws": "Viigid",

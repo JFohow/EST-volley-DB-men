@@ -1,13 +1,12 @@
 {
     "nav": {
         "home": "Home",
-        "recordsTrivia": "Records & Trivia",
         "matches": "Matches",
         "players": "Players",
         "coaches": "Coaches",
-        "gameHighs": "Game Highs",
-        "gameHighsByPlayers": "Game Highs By Players",
-        "gameHighsByNation": "Game Highs By Nation",
+        "gameRecords": "Records",
+        "gameHighsByPlayers": "Player Records",
+        "gameHighsByNation": "National Team Records",
         "totalTop": "Total TOP",
         "statistics": "Statistics",
         "trivia": "Trivia"
@@ -188,6 +187,9 @@
     "currentCategory": "Current category",
     "common": {
         "search": "Search",
+        "selectAll": "ALL",
+        "clear": "CLEAR",
+        "done": "DONE",
         "year": "Year",
         "wins": "Wins",
         "draws": "Draws",

@@ -17,6 +17,7 @@ import {
     type StatisticsMode,
 } from "@/lib/statistics.queries";
 import { getUnavailableStatSet, hasRecordedStat } from "@/lib/match-unavailable-stats";
+import { formatDateDMY } from "@/lib/format-date";
 import { useTranslation } from "react-i18next";
 
 type SortField = StatisticsField | "name" | "sets" | "setsStarted";
@@ -218,7 +219,7 @@ function StatisticsPage() {
 
             if (!seen.has(match.match_id)) {
                 seen.add(match.match_id);
-                const dateLabel = new Date(match.match_date).toLocaleDateString("en-GB");
+                const dateLabel = formatDateDMY(match.match_date);
                 const scoreLabel = `${match.estonia_sets}-${match.opponent_sets}`;
                 values.push({
                     id: match.match_id,
@@ -554,12 +555,12 @@ function StatisticsPage() {
                 </div>
             </div>
 
-            <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-white">
+            <h2 className="mb-4 text-center font-display text-2xl uppercase text-white">
                 {displayMode === "total"
-                    ? (currentLanguage === "et" ? "Total Statistics" : "Total Statistics")
+                    ? (currentLanguage === "et" ? "Kõigi aegade statistika" : "Total Statistics")
                     : t("statistics.perGameTitle")}
             </h2>
-            <p className="-mt-2 mb-4 text-center text-sm italic text-slate-500">{t("statistics.sortHint")}</p>
+            <p className="-mt-2 mb-4 text-center text-sm text-slate-500">{t("statistics.sortHint")}</p>
 
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
                 <table className="w-full border-collapse">
