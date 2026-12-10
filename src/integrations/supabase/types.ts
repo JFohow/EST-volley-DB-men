@@ -35,7 +35,8 @@ export type Database = {
           captain: boolean
           last_name: string
           match_id: number
-          on_the_bench: boolean
+          on_the_bench_all: boolean
+          on_the_bench_am: boolean | null
           player_id: number
           player_position_in_match: string | null
           sets_played_all: number | null
@@ -49,7 +50,8 @@ export type Database = {
           captain?: boolean
           last_name?: string
           match_id: number
-          on_the_bench?: boolean
+          on_the_bench_all?: boolean
+          on_the_bench_am?: boolean | null
           player_id: number
           player_position_in_match?: string | null
           sets_played_all?: number | null
@@ -63,7 +65,8 @@ export type Database = {
           captain?: boolean
           last_name?: string
           match_id?: number
-          on_the_bench?: boolean
+          on_the_bench_all?: boolean
+          on_the_bench_am?: boolean | null
           player_id?: number
           player_position_in_match?: string | null
           sets_played_all?: number | null

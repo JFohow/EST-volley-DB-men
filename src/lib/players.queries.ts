@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { getMatchStatsCoverage } from "@/lib/match-stats-coverage";
+import { pickStatsRow } from "@/lib/stats-version";
 import {
     getUnavailableStatSet,
     maskUnavailableStatValues,
@@ -50,7 +51,7 @@ type AppearanceMatchRow = {
 type AppearanceRow = {
     player_id: number;
     sets_played_all: number | null;
-    on_the_bench: boolean | null;
+    on_the_bench_all: boolean | null;
     player_match_stats:
     | {
         points: number | null;
@@ -186,7 +187,7 @@ async function fetchPlayers(source: PlayersSource = "men"): Promise<PlayerListIt
             .select(`
                 player_id,
                 sets_played_all,
-                on_the_bench,
+                on_the_bench_all,
                 player_match_stats(
                     points,
                     block_points,
@@ -500,12 +501,7 @@ export async function fetchPlayer(playerId: number) {
 
             if (rows.length === 0) return null;
 
-            const stats = (
-                rows.find((row: any) => row?.stats_version === "ALL") ??
-                rows.find((row: any) => row?.stats_version === "AM") ??
-                rows[0] ??
-                null
-            );
+            const stats = pickStatsRow(rows, "ALL");
             if (!stats) return null;
 
             const match = Array.isArray(a.matches) ? a.matches[0] : a.matches;

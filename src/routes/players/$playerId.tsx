@@ -5,6 +5,7 @@ import MultiSelect from "@/components/ui/multi-select";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { fetchPlayer } from "@/lib/players.queries";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
+import { pickStatsRow } from "@/lib/stats-version";
 import { useTranslation } from "react-i18next";
 
 type RawMatchRecord = {
@@ -31,7 +32,7 @@ type PlayerAppearance = {
     player_id: number;
     match_id: number;
     sets_played_all: number | null;
-    on_the_bench: boolean;
+    on_the_bench_all: boolean;
     player_position_in_match: string | null;
     shirt_number: number | null;
     matches: RawMatchRecord | RawMatchRecord[] | null;
@@ -178,14 +179,7 @@ function PlayerPage() {
     const pickStatsRowForMode = (rows: PlayerAppearance["player_match_stats"]) => {
         if (!rows || rows.length === 0) return null;
 
-        const preferredStatsVersion = statsMode === "official" ? "AM" : "ALL";
-
-        return (
-            rows.find((row) => row?.stats_version === preferredStatsVersion) ??
-            rows.find((row) => row?.stats_version === (preferredStatsVersion === "AM" ? "ALL" : "AM")) ??
-            rows[0] ??
-            null
-        );
+        return pickStatsRow(rows, statsMode === "official" ? "AM" : "ALL");
     };
 
     const appearanceMatchesWithStats = useMemo(() => {
@@ -507,11 +501,7 @@ function PlayerPage() {
 
     const getSetCountFromPositions = (appearance: PlayerAppearance) => {
         const statsRows = appearance.player_match_stats ?? [];
-        const stats =
-            statsRows.find((row) => row?.stats_version === "ALL") ??
-            statsRows.find((row) => row?.stats_version === "AM") ??
-            statsRows[0];
-
+        const stats = pickStatsRow(appearance.player_match_stats ?? [], "ALL");
         if (!stats) {
             return appearance.sets_played_all ?? 0;
         }

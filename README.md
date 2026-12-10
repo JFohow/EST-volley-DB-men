@@ -120,6 +120,52 @@ first additional set uses the next free column after the official sets. For a
 sets, `set4_position` and `set5_position`. The scoreline for the same sets is
 still stored in `match_sets` as set_number 6, 7, and 8.
 
+### Derived stats and value rules
+
+Derived stats are calculated by the database, never imported. Source values
+(points, serve, reception and attack totals, errors, blocks, kills, and the
+reception percentages) are entered or imported.
+
+- `reception_negative` = `reception_total` − `reception_errors` − `reception_positive`
+- `reception_error_pct` = `reception_errors` ÷ `reception_total` × 100
+- `reception_negative_pct` = `reception_negative` ÷ `reception_total` × 100
+- `reception_efficiency` = (`reception_excellent` − `reception_errors`) ÷ `reception_total` × 100
+- `attack_errors_combined` is entered by hand, sometimes without the split. It is
+  not calculated. When the split is present, it equals `attack_errors` + `attack_blocked`.
+- `attack_efficiency`:
+  - if `attack_errors` and `attack_blocked` are both set:
+    (`attack_kills` − `attack_errors` − `attack_blocked`) ÷ `attack_total` × 100
+  - otherwise, if `attack_errors_combined` is set:
+    (`attack_kills` − `attack_errors_combined`) ÷ `attack_total` × 100
+  - otherwise NULL, and also NULL when `attack_total` is 0 or NULL, or `attack_kills` is NULL
+
+`attack_errors` and `attack_blocked` must be entered together. Setting one
+without the other is rejected.
+
+`attack_kill_pct` is normally `attack_kills` ÷ `attack_total` × 100. It is
+usually stored rounded to a whole number. The `attack_kill_pct_check` view lists
+rows that differ by more than 0.5. It only highlights them for review and never
+blocks a save.
+
+Value rules for `player_match_stats` apply only when `manual_entry` is not TRUE:
+
+- If all `set1_position`–`set6_position` are NULL, the other stats may be NULL.
+- If any set position is set, these must have values: `points`, `break_points`,
+  `plus_minus`, `serve_total`, `reception_total`, `attack_total`, `block_points`.
+  Exception: for an appearance with `player_position_in_match` = `LIB`, only
+  `plus_minus` and `reception_total` are required.
+- Serve: if `serve_total` > 0, `serve_aces` and `serve_errors` must be set. If
+  `serve_total` = 0, both must be NULL.
+- Reception: if `reception_total` > 0, `reception_errors`, `reception_positive_pct`
+  and `reception_excellent_pct` must be set. If `reception_total` = 0, all three
+  must be NULL.
+- Attack: if `attack_total` > 0, `attack_kills` and `attack_kill_pct` must be set,
+  plus `attack_errors` and `attack_blocked` (or `attack_errors_combined` alone, as
+  above). If `attack_total` = 0, all four must be NULL.
+
+Stats marked as unavailable in `match_unavailable_stats` are not exempt from
+these rules.
+
 ### Sets played and sets started
 
 `appearances.sets_played_all` and `appearances.sets_started_all` are derived
@@ -130,10 +176,21 @@ rows, appearances, or player roles change.
 
 - `sets_played`: number of set1–set6 positions that are not NULL. `*` counts.
 - `sets_started`: number of set1–set6 positions that are a number (1–6).
-- LIB: a `*` counts as started only when every other LIB in the same match and
-  version is NULL for that set. If two or more LIBs have `*` for the same set,
-  none of them counts as started.
+- LIB: a `*` counts as started only when it is the only LIB `*` in that set
+  column for the same match and version. If two or more LIBs have `*` in the
+  same set column, none of them counts as started.
 - Non-LIB `*` counts as played but not as started.
+
+Bench flags follow the same split. `appearances.on_the_bench_all` is derived from
+the `ALL` row and `appearances.on_the_bench_am` from the `AM` row. A player is on
+the bench for a version when that row has no set positions (`TRUE`, with
+`sets_played` and `sets_started` = 0). `on_the_bench_am` is NULL when there is no
+`AM` row. `on_the_bench_all` is left unchanged when there is no `ALL` row, because
+bench players in matches without stats rows are set by hand.
+
+`player_match_stats.manual_entry = true` means the stats were entered by hand
+without set positions. For such a row the automation skips the appearance: its
+`on_the_bench_*`, `sets_played_*` and `sets_started_*` values are left as entered.
 
 Per-game averages count an appearance as a game when `sets_played_all` (or the
 `AM` equivalent) is above 0. In a match where no player has set positions, the

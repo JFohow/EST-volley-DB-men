@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
+import { pickStatsRow } from "@/lib/stats-version";
 
 export const statisticsFields = [
     "points",
@@ -291,21 +292,7 @@ export function pickAppearanceStats(
 
     const rows = Array.isArray(value) ? value : [value];
 
-    if (mode === "all") {
-        return (
-            rows.find((row) => row?.stats_version === "ALL") ??
-            rows.find((row) => row?.stats_version === "AM") ??
-            rows[0] ??
-            null
-        );
-    }
-
-    return (
-        rows.find((row) => row?.stats_version === "AM") ??
-        rows.find((row) => row?.stats_version === "ALL") ??
-        rows[0] ??
-        null
-    );
+    return pickStatsRow(rows, mode === "all" ? "ALL" : "AM");
 }
 
 export function getDisplayValue(group: StatisticsGroup, field: StatisticsField): number {

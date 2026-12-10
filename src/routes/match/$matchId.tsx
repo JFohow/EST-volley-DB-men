@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { matchOptions } from "@/lib/match-stats.queries";
+import { pickStatsRow } from "@/lib/stats-version";
 import { UnknownStat } from "@/components/unknown-stat";
 import { getAttackErrorsCombined, hasCombinedAttackErrors } from "@/lib/attack-errors";
 import { getUnavailableStatSet, isStatBaseZero, isStatUnavailable } from "@/lib/match-unavailable-stats";
@@ -224,14 +225,7 @@ function MatchStatsPage() {
 
     // Use one row per player, the same row the table displays for the active mode.
     const getPlayerStats = (player: any) => {
-        const rows = player.player_match_stats ?? [];
-        if (!rows || rows.length === 0) return null;
-
-        if (statsMode === "official") {
-            return rows.find((r: any) => r?.stats_version === "AM") ?? rows[0] ?? null;
-        }
-
-        return rows.find((r: any) => r?.stats_version === "ALL") ?? rows[0] ?? null;
+        return pickStatsRow<any>(player.player_match_stats, statsMode === "official" ? "AM" : "ALL");
     };
 
     // Calculate totals

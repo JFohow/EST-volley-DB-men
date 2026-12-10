@@ -31,7 +31,7 @@ export function womenMatchStatsOptions(matchId: number) {
           player_position_in_match,
           sets_played_all,
           sets_started_all,
-          on_the_bench,
+          on_the_bench_all,
           players (first_name, last_name),
           player_match_stats (*)
         `,

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
+import { pickStatsRow } from "@/lib/stats-version";
 import {
   addStatCoverage,
   createStatCoverage,
@@ -84,7 +85,7 @@ type AppearanceRow = {
   match_id: number;
   sets_played_all: number | null;
   sets_started_all: number | null;
-  on_the_bench: boolean | null;
+  on_the_bench_all: boolean | null;
   matches:
   | {
     match_id: number;
@@ -246,21 +247,7 @@ function pickStatsRowForMode(
     return null;
   }
 
-  if (mode === "all") {
-    return (
-      rows.find((row) => row.stats_version === "ALL") ??
-      rows.find((row) => row.stats_version === "AM") ??
-      rows[0] ??
-      null
-    );
-  }
-
-  return (
-    rows.find((row) => row.stats_version === "AM") ??
-    rows.find((row) => row.stats_version === "ALL") ??
-    rows[0] ??
-    null
-  );
+  return pickStatsRow(rows, mode === "all" ? "ALL" : "AM");
 }
 
 function createTotals(): PlayerTotals {
@@ -345,7 +332,7 @@ function updateTotals(
     totals.games += 1;
   }
 
-  if (appearance.on_the_bench) {
+  if (appearance.on_the_bench_all) {
     totals.bench += 1;
   }
 
@@ -507,7 +494,7 @@ async function fetchTotalTop(): Promise<TotalTopRow[]> {
     const { data, error } = await supabase
       .from("appearances")
       .select(
-        `appearance_id, player_id, match_id, sets_played_all, sets_started_all, on_the_bench, matches(match_id, match_date, opponent, opponent_en, competition, competition_en, estonia_sets, opponent_sets, vm, am, mam, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)), player_match_stats(points, block_points, plus_minus, serve_total, serve_aces, serve_errors, reception_total, reception_errors, reception_positive_pct, reception_excellent_pct, attack_total, attack_errors, attack_blocked, attack_errors_combined, attack_kills, attack_kill_pct, attack_efficiency, break_points, stats_version, set1_position, set2_position, set3_position, set4_position, set5_position, set6_position)`,
+        `appearance_id, player_id, match_id, sets_played_all, sets_started_all, on_the_bench_all, matches(match_id, match_date, opponent, opponent_en, competition, competition_en, estonia_sets, opponent_sets, vm, am, mam, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)), player_match_stats(points, block_points, plus_minus, serve_total, serve_aces, serve_errors, reception_total, reception_errors, reception_positive_pct, reception_excellent_pct, attack_total, attack_errors, attack_blocked, attack_errors_combined, attack_kills, attack_kill_pct, attack_efficiency, break_points, stats_version, set1_position, set2_position, set3_position, set4_position, set5_position, set6_position)`,
       )
       .gt("appearance_id", lastAppearanceId)
       .order("appearance_id", { ascending: true })
@@ -618,7 +605,7 @@ async function fetchTotalTop(): Promise<TotalTopRow[]> {
       vm: match.vm,
       am: match.am,
       mam: match.mam,
-      onTheBench: Boolean(appearance.on_the_bench),
+      onTheBench: Boolean(appearance.on_the_bench_all),
       hasPositionInfo: matchesWithPositionInfo.has(appearance.match_id),
       unavailableStats: [...unavailableStats],
       statsRows,

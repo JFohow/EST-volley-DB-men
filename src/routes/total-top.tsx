@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { totalTopOptions, type PlayerTotals } from "@/lib/total-top.queries";
+import { pickStatsRow } from "@/lib/stats-version";
 import {
     Table,
     TableBody,
@@ -402,25 +403,7 @@ function pickStatsRowForType(
     rows: Array<{ stats_version: string | null }> | null | undefined,
     matchType: MatchType,
 ) {
-    if (!rows || rows.length === 0) {
-        return null;
-    }
-
-    if (matchType === "ALL") {
-        return (
-            rows.find((row) => row.stats_version === "ALL") ??
-            rows.find((row) => row.stats_version === "AM") ??
-            rows[0] ??
-            null
-        );
-    }
-
-    return (
-        rows.find((row) => row.stats_version === "AM") ??
-        rows.find((row) => row.stats_version === "ALL") ??
-        rows[0] ??
-        null
-    );
+    return pickStatsRow(rows, matchType === "ALL" ? "ALL" : "AM");
 }
 
 function TotalTopPage() {

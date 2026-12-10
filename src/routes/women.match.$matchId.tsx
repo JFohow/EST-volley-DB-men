@@ -5,6 +5,7 @@ import { Calendar, ChevronDown, Clock, ExternalLink, MapPin, Newspaper, BarChart
 import { getCountryFlag } from "@/lib/country-flags";
 import { getMatchSources, getStatsUrl } from "@/lib/match-sources";
 import { bySetNumber, formatSetScore } from "@/lib/set-scores";
+import { pickStatsRow } from "@/lib/stats-version";
 import { womenMatchOptions, womenMatchStatsOptions } from "@/lib/women.queries";
 
 export const Route = createFileRoute("/women/match/$matchId")({
@@ -83,8 +84,7 @@ const CELL_CLASS = "px-2 py-3 text-center text-sm text-slate-700";
 const TOTAL_CELL_CLASS = "px-2 py-3 text-center text-sm text-slate-900";
 
 function getStatRow(row: WomenAppearanceRow): StatRecord | null {
-  const rows = row.player_match_stats ?? [];
-  return (rows.find((s) => s.stats_version === "ALL") ?? rows[0] ?? null) as StatRecord | null;
+  return pickStatsRow(row.player_match_stats, "ALL") as StatRecord | null;
 }
 
 const toNumber = (value: unknown): number | null => (typeof value === "number" ? value : null);
@@ -97,9 +97,15 @@ function rowValue(stat: StatRecord | null, key: string): number | null {
   const total = toNumber(stat.attack_total);
   if (!total) return null;
   const kills = toNumber(stat.attack_kills) ?? 0;
-  const errors = (toNumber(stat.attack_errors) ?? 0) + (toNumber(stat.attack_blocked) ?? 0);
   if (key === "attack_kill_pct") return (kills / total) * 100;
-  if (key === "attack_efficiency") return ((kills - errors) / total) * 100;
+  if (key === "attack_efficiency") {
+    const errors = toNumber(stat.attack_errors);
+    const blocked = toNumber(stat.attack_blocked);
+    const combined = toNumber(stat.attack_errors_combined);
+    if (errors != null && blocked != null) return ((kills - errors - blocked) / total) * 100;
+    if (combined != null) return ((kills - combined) / total) * 100;
+    return null;
+  }
   return null;
 }
 

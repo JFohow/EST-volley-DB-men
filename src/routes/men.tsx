@@ -831,7 +831,7 @@ function HomePage() {
     let rows: Array<{
       match_id: number;
       player_id: number;
-      on_the_bench: boolean;
+      on_the_bench_all: boolean;
       captain: boolean;
       player_position_in_match: string | null;
       shirt_number: number | null;
@@ -847,7 +847,7 @@ function HomePage() {
         return {
           match_id: matchId,
           player_id: playerId,
-          on_the_bench: row.on_the_bench === true,
+          on_the_bench_all: row.on_the_bench === true,
           captain: row.captain === true,
           player_position_in_match:
             typeof row.player_position_in_match === "string" && row.player_position_in_match.trim()
