@@ -61,29 +61,29 @@ function CoachesPage() {
 
     return (
         <>
-            <div className="text-slate-900">
-                <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-                    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="text-white">
+                <main className="mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10">
+                    <div className="overflow-x-auto rounded-xl border border-white/15 bg-white/5">
                         <div className="min-w-[1120px]">
                             {/* Group Header */}
-                            <div className="border-b border-slate-200 bg-slate-50">
+                            <div className="border-b border-white/15 bg-white/5">
                                 <div className="grid grid-cols-16 px-6 pt-4 text-[10px] font-bold uppercase tracking-widest">
                                     <div className="col-span-4" />
 
-                                    <div className="col-span-4 text-center text-estonia-dark">
+                                    <div className="col-span-4 text-center text-white">
                                         {t("common.official")}
                                     </div>
 
-                                    <div className="col-span-4 text-center text-slate-500">
+                                    <div className="col-span-4 text-center text-white/55">
                                         {t("common.competitive")}
                                     </div>
 
-                                    <div className="col-span-4 text-center text-slate-500">
+                                    <div className="col-span-4 text-center text-white/55">
                                         {t("common.allMatches")}
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-16 gap-3 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                                <div className="grid grid-cols-16 gap-3 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-white/55">
                                     <div className="col-span-4"></div>
 
                                     <button
@@ -146,7 +146,7 @@ function CoachesPage() {
                             {sortedCoaches.map((coach) => (
                                 <div
                                     key={coach.coach_id}
-                                    className="grid grid-cols-16 gap-3 border-t border-slate-100 px-6 py-4 hover:bg-slate-50"
+                                    className="grid grid-cols-16 items-center gap-3 border-t border-white/10 px-6 py-4 hover:bg-white/10"
                                 >
                                     <div className="col-span-4 flex items-center gap-3">
                                         <CoachAvatar
@@ -167,22 +167,22 @@ function CoachesPage() {
                                     </div>
 
                                     <div className="col-span-2 text-center">
-                                        <span className="font-semibold text-estonia-dark">{coach.amMatches}</span>
+                                        <span className="font-semibold text-white">{coach.amMatches}</span>
                                     </div>
 
-                                    <div className="col-span-2 text-center text-slate-500">{coach.amWinPct}%</div>
+                                    <div className="col-span-2 text-center text-white/85">{coach.amWinPct}%</div>
 
                                     <div className="col-span-2 text-center">
-                                        <span className="font-semibold text-estonia-dark">{coach.vmMatches}</span>
+                                        <span className="font-semibold text-white">{coach.vmMatches}</span>
                                     </div>
 
-                                    <div className="col-span-2 text-center text-slate-500">{coach.vmWinPct}%</div>
+                                    <div className="col-span-2 text-center text-white/85">{coach.vmWinPct}%</div>
 
                                     <div className="col-span-2 text-center">
-                                        <span className="font-semibold text-estonia-dark">{coach.allMatches}</span>
+                                        <span className="font-semibold text-white">{coach.allMatches}</span>
                                     </div>
 
-                                    <div className="col-span-2 text-center text-slate-500">{coach.allWinPct}%</div>
+                                    <div className="col-span-2 text-center text-white/85">{coach.allWinPct}%</div>
                                 </div>
                             ))}
                         </div>
@@ -214,7 +214,7 @@ function CoachAvatar({
     }
 
     return (
-        <div className="grid h-10 w-10 place-items-center rounded-full bg-estonia-dark text-sm font-bold text-white">
+        <div className="grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-white/10 text-sm font-bold text-white">
             {firstName[0]}
             {lastName[0]}
         </div>

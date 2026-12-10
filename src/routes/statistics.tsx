@@ -424,7 +424,7 @@ function StatisticsPage() {
 
     return (
         <main className="mx-auto max-w-[1480px] px-4 py-8 sm:px-6 sm:py-10 lg:px-14">
-            <div className="mb-6 rounded-2xl bg-estonia-dark p-6 text-white shadow-sm md:p-8">
+            <div className="mb-6 text-white">
                 <div className="mx-auto mb-5 grid w-full max-w-[520px] grid-cols-2 gap-2">
                     <button
                         type="button"
@@ -554,7 +554,7 @@ function StatisticsPage() {
                 </div>
             </div>
 
-            <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-estonia-dark">
+            <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-white">
                 {displayMode === "total"
                     ? (currentLanguage === "et" ? "Total Statistics" : "Total Statistics")
                     : t("statistics.perGameTitle")}

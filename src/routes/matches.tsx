@@ -271,51 +271,54 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
 
   const vmMatches = matches.filter((m) => m.vm);
   const vmWins = vmMatches.filter((m) => m.estonia_sets > m.opponent_sets).length;
-  const vmLosses = vmMatches.length - vmWins;
 
   const amMatches = matches.filter((m) => m.am);
   const amWins = amMatches.filter((m) => m.estonia_sets > m.opponent_sets).length;
-  const amLosses = amMatches.length - amWins;
+
+  const mamMatches = matches.filter((m) => m.mam);
+  const mamWins = mamMatches.filter((m) => m.estonia_sets > m.opponent_sets).length;
 
   const allMatches = matches.filter((m) => m.am || m.mam);
   const allWins = allMatches.filter((m) => m.estonia_sets > m.opponent_sets).length;
-  const allLosses = allMatches.length - allWins;
 
   return (
     <>
       <div className="text-slate-900">
-        <header className="bg-estonia-dark px-6 py-10 text-white">
+        <header className="px-6 pb-4 pt-6 text-white">
           <div className="mx-auto max-w-7xl">
-            <div className="grid gap-4 md:grid-cols-3">
-              <StatGroup
-                title={t("matches.competitiveMatches")}
-                total={vmMatches.length}
-                wins={vmWins}
-                losses={vmLosses}
-              />
-
+            <div className="grid gap-4 md:grid-cols-4">
               <StatGroup
                 title={t("matches.officialMatches")}
                 total={amMatches.length}
                 wins={amWins}
-                losses={amLosses}
+              />
+
+              <StatGroup
+                title={t("matches.competitiveMatches")}
+                total={vmMatches.length}
+                wins={vmWins}
+              />
+
+              <StatGroup
+                title={t("matches.nonOfficialMatches")}
+                total={mamMatches.length}
+                wins={mamWins}
               />
 
               <StatGroup
                 title={t("matches.allMatches")}
                 total={allMatches.length}
                 wins={allWins}
-                losses={allLosses}
               />
             </div>
-            <p className="mt-4 max-w-5xl text-xs leading-relaxed text-white/55">
+            <p className="mt-4 text-xs leading-relaxed text-white/55">
               {t("common.databaseExplanation")} {t("matches.additionalSetsInfo")}
             </p>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-6 py-10">
-          <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <main className="mx-auto w-full max-w-[1400px] px-6 pb-10 pt-4">
+          <section className="mb-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <Segmented
@@ -328,10 +331,6 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
                     { value: "ALL", label: t("matches.allMatches") },
                   ]}
                 />
-              </div>
-
-              <div className="shrink-0 text-right text-xs uppercase tracking-widest text-slate-400">
-                {filtered.length} match{filtered.length === 1 ? "" : "es"}
               </div>
             </div>
 
@@ -373,24 +372,24 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
                 }
               >
                 <SelectTrigger
-                  className="w-full"
+                  className="w-full border-white/20 bg-white/10 text-white tracking-wide capitalize backdrop-blur-sm hover:bg-white/20 data-[placeholder]:text-white/70"
                   aria-label={t("matches.filters.statisticsCoverage")}
                 >
                   <SelectValue placeholder={t("matches.filters.allStatistics")} />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("matches.filters.allStatistics")}</SelectItem>
-                  <SelectItem value="full">{t("matches.filters.fullStatistics")}</SelectItem>
-                  <SelectItem value="partial">{t("matches.filters.partialStatistics")}</SelectItem>
-                  <SelectItem value="none">{t("matches.filters.withoutStatistics")}</SelectItem>
+                <SelectContent className="border-white/20 bg-[#071A3B] text-white">
+                  <SelectItem className="capitalize focus:bg-white/10 focus:text-white" value="all">{t("matches.filters.allStatistics")}</SelectItem>
+                  <SelectItem className="capitalize focus:bg-white/10 focus:text-white" value="full">{t("matches.filters.fullStatistics")}</SelectItem>
+                  <SelectItem className="capitalize focus:bg-white/10 focus:text-white" value="partial">{t("matches.filters.partialStatistics")}</SelectItem>
+                  <SelectItem className="capitalize focus:bg-white/10 focus:text-white" value="none">{t("matches.filters.withoutStatistics")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </section>
 
           {selectedOpponentRecord ? (
-            <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+            <div className="mb-6 rounded-xl border border-white/15 bg-white/5 p-4">
+              <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-white/60">
                 {t("matches.opponentRecordTitle", { opponent: selectedOpponentRecord.label })}
               </div>
               <div className="grid gap-4 sm:grid-cols-4">
@@ -402,8 +401,8 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
             </div>
           ) : null}
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="hidden grid-cols-13 gap-3 border-b border-slate-200 bg-slate-50 px-6 py-4 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 md:grid">
+          <div className="overflow-hidden rounded-xl border border-white/15 bg-white/5 shadow-sm backdrop-blur-sm">
+            <div className="hidden grid-cols-13 gap-3 border-b border-white/15 bg-white/10 px-6 py-4 text-[11px] font-bold uppercase tracking-[0.2em] text-white/70 md:grid">
               <div className="col-span-2 text-center">{t("matches.date")}</div>
 
               <div className="col-span-3 text-center">{t("matches.opponent")}</div>
@@ -418,13 +417,13 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
             </div>
             {filtered.length === 0 ? (
               <div className="p-12 text-center">
-                <p className="font-display text-xl uppercase italic text-slate-400">
+                <p className="font-display text-xl uppercase italic text-white/40">
                   {t("common.noResults")}
                 </p>
-                <p className="mt-2 text-sm text-slate-500">Adjust filters or clear the search.</p>
+                <p className="mt-2 text-sm text-white/60">Adjust filters or clear the search.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-white/10">
                 {filtered.map((m) => (
                   <MatchRow
                     key={m.match_id}
@@ -446,17 +445,19 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
 
 function RecordKpi({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center">
-      <div className="font-display text-2xl text-slate-900">{value.toLocaleString("en-US")}</div>
-      <div className="mt-1 text-[10px] uppercase tracking-widest text-slate-500">{label}</div>
+    <div className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-center">
+      <div className="font-display text-2xl text-white">{value.toLocaleString("en-US")}</div>
+      <div className="mt-1 text-[10px] uppercase tracking-widest text-white/60">{label}</div>
     </div>
   );
 }
 
-function Kpi({ label, value }: { label: string; value: number }) {
+function Kpi({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="border-l-2 border-estonia-blue pl-4 text-center">
-      <div className="font-display text-3xl">{value.toLocaleString("en-US")}</div>
+      <div className="font-display text-3xl">
+        {typeof value === "number" ? value.toLocaleString("en-US") : value}
+      </div>
       <div className="mt-1 text-[10px] uppercase tracking-widest opacity-60">{label}</div>
     </div>
   );
@@ -466,14 +467,13 @@ function StatGroup({
   title,
   total,
   wins,
-  losses,
 }: {
   title: string;
   total: number;
   wins: number;
-  losses: number;
 }) {
   const { t } = useTranslation();
+  const winPct = total > 0 ? Math.round((wins / total) * 100) : 0;
 
   return (
     <div className="rounded-lg border border-white/20 bg-white/5 p-4">
@@ -481,10 +481,9 @@ function StatGroup({
         {title}
       </div>
 
-      <div className="grid grid-cols-3 gap-4 text-center">
+      <div className="grid grid-cols-2 gap-4 text-center">
         <Kpi label={t("common.total")} value={total} />
-        <Kpi label={t("common.wins")} value={wins} />
-        <Kpi label={t("common.losses")} value={losses} />
+        <Kpi label={t("common.winPct")} value={`${winPct}%`} />
       </div>
     </div>
   );
@@ -500,14 +499,14 @@ function Segmented({
   options: { value: string; label: string }[];
 }) {
   return (
-    <div className="grid w-full grid-cols-2 overflow-hidden rounded-md border border-slate-200 bg-white text-xs font-semibold uppercase tracking-[0.12em] sm:grid-cols-4">
+    <div className="grid w-full grid-cols-2 overflow-hidden rounded-md border border-white/20 bg-white/10 text-xs font-semibold uppercase tracking-[0.12em] sm:grid-cols-4">
       {options.map((o, index) => {
         const active = o.value === value;
         return (
           <button
             key={o.value}
             onClick={() => onChange(o.value)}
-            className={`min-h-11 min-w-0 px-2 py-2 text-center text-[10px] leading-tight transition-colors sm:px-3 sm:text-xs ${index % 2 === 0 ? "border-r border-slate-200" : ""} ${index < 2 ? "border-b border-slate-200 sm:border-b-0" : ""} ${index < 3 ? "sm:border-r" : ""} ${active ? "bg-estonia-dark text-white" : "text-slate-600 hover:bg-slate-50"}`}
+            className={`min-h-11 min-w-0 px-2 py-2 text-center text-[10px] uppercase leading-tight transition-colors sm:px-3 sm:text-xs ${index % 2 === 0 ? "border-r border-white/20" : ""} ${index < 2 ? "border-b border-white/20 sm:border-b-0" : ""} ${index < 3 ? "sm:border-r sm:border-white/20" : ""} ${active ? "bg-estonia-blue text-white" : "text-white/70 hover:bg-white/10"}`}
           >
             {o.label}
           </button>
@@ -530,10 +529,10 @@ function MatchRow({
   const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
   const resultStyle =
     match.estonia_sets > match.opponent_sets
-      ? "text-estonia-blue"
+      ? "text-sky-300"
       : match.estonia_sets === match.opponent_sets
-        ? "text-green-700"
-        : "text-red-700";
+        ? "text-emerald-300"
+        : "text-red-300";
   const opponent =
     currentLanguage === "et" ? match.opponent : (match.opponent_en ?? match.opponent);
   const competition =
@@ -559,12 +558,12 @@ function MatchRow({
   const statsIconClass =
     getUnavailableStatSet(match.match_unavailable_stats).size > 0 ||
     match.statsCoverage === "partial"
-      ? "text-amber-600 hover:text-amber-700"
+      ? "text-amber-300 hover:text-amber-200"
       : match.statsCoverage === "full"
-        ? "text-emerald-600 hover:text-emerald-700"
+        ? "text-emerald-300 hover:text-emerald-200"
         : match.statsCoverage === "playersOnly"
-          ? "text-red-600 hover:text-red-700"
-          : "text-slate-500 hover:text-slate-500 opacity-70";
+          ? "text-red-300 hover:text-red-200"
+          : "text-white/40 hover:text-white/60 opacity-70";
   const statsTitle =
     match.statsCoverage === "full"
       ? t("matches.stats_full")
@@ -576,20 +575,20 @@ function MatchRow({
 
   return (
     <li
-      className={`flex flex-col gap-2 px-4 py-2 transition-colors hover:bg-slate-50 md:grid md:grid-cols-13 md:items-center md:gap-3 md:px-6 ${
-        match.am ? "bg-white" : "bg-slate-100"
+      className={`flex flex-col gap-2 px-4 py-2 transition-colors hover:bg-white/10 md:grid md:grid-cols-13 md:items-center md:gap-3 md:px-6 ${
+        match.am ? "bg-transparent" : "bg-white/[0.03]"
       }`}
     >
-      <div className="col-span-2 text-center text-slate-500">
-        {new Date(match.match_date).toLocaleDateString("en-GB", {
+      <div className="col-span-2 text-center text-white/70">
+        {new Date(match.match_date).toLocaleDateString("et-EE", {
           day: "2-digit",
-          month: "short",
+          month: "2-digit",
           year: "numeric",
         })}
       </div>
 
       <div className="col-span-3 flex items-center justify-center gap-2 text-center">
-        <span className="font-display text-2xl uppercase text-slate-900">{opponent || "—"}</span>
+        <span className="font-display text-xl uppercase tracking-[0.08em] text-white">{opponent || "—"}</span>
       </div>
 
       <div className="col-span-3 flex items-center justify-center">
@@ -602,11 +601,11 @@ function MatchRow({
           </a>
 
           {officialSetScores ? (
-            <div className="mt-1 text-xs font-medium text-slate-700">{officialSetScores}</div>
+            <div className="mt-1 text-xs font-medium text-white/80">{officialSetScores}</div>
           ) : null}
 
           {matchType === "ALL" && hasAdditionalSets && (
-            <div className="mt-1 text-center text-[10px] italic text-amber-700">
+            <div className="mt-1 text-center text-[10px] italic text-amber-300">
               <span className="font-medium">
                 {t("matches.additional_set", {
                   count: match.additional_sets_count,
@@ -619,11 +618,11 @@ function MatchRow({
         </div>
       </div>
 
-      <div className="col-span-2 text-center text-sm font-medium text-slate-700">
+      <div className="col-span-2 text-center text-sm font-medium text-white/85">
         {competition ?? "—"}
       </div>
 
-      <div className="col-span-2 text-center text-sm text-slate-500">{city ?? "—"}</div>
+      <div className="col-span-2 text-center text-sm text-white/60">{city ?? "—"}</div>
 
       <div className="col-span-1 flex justify-center gap-1">
         <a href={matchPath} title={statsTitle} className={`transition-colors ${statsIconClass}`}>
@@ -634,7 +633,7 @@ function MatchRow({
       </div>
 
       {detailLine ? (
-        <div className="col-span-13 text-center text-xs italic text-slate-500">{detailLine}</div>
+        <div className="col-span-13 text-center text-xs italic text-white/50">{detailLine}</div>
       ) : null}
     </li>
   );

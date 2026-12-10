@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { SiteNav, SiteFooter } from "../components/site-nav";
+import { HOME_HERO_BACKGROUND } from "../lib/home-hero-style";
 import { applyStoredLanguage } from "../i18n";
 
 
@@ -125,7 +126,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const isHome = useLocation({ select: (location) => location.pathname === "/" });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const isHome = pathname === "/";
+  const isMenSite = !isHome && !pathname.startsWith("/women");
 
   useEffect(() => {
     applyStoredLanguage();
@@ -135,7 +138,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-screen flex-col">
         {!isHome && <SiteNav />}
-        <div className="flex-1">
+        <div className="flex-1" style={isMenSite ? HOME_HERO_BACKGROUND : undefined}>
           <Outlet />
         </div>
         {!isHome && <SiteFooter />}

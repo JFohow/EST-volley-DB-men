@@ -7,6 +7,9 @@ import { fetchPlayer } from "@/lib/players.queries";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 import { pickStatsRow } from "@/lib/stats-version";
 import { useTranslation } from "react-i18next";
+import { Cake, Hand, MapPin, Ruler, Shirt, Volleyball } from "lucide-react";
+
+const INFO_ICON_CLASS = "h-4 w-4 shrink-0 text-[#3988E9]";
 
 type RawMatchRecord = {
     match_id: number;
@@ -522,7 +525,7 @@ function PlayerPage() {
         return count;
     };
 
-    const allSortedAppearances = [...appearances].sort((a, b) => {
+    const allSortedAppearances = [...appearanceMatchesWithStats].sort((a, b) => {
         const aMatch = getMatch(a);
         const bMatch = getMatch(b);
         return (
@@ -590,11 +593,7 @@ function PlayerPage() {
 
     const localizedPosition =
         currentLanguage === "et"
-            ? (player.position_name_ee ??
-                player.position_name ??
-                positionLabels[player.position ?? ""] ??
-                player.position ??
-                "N/A")
+            ? (player.position_name_ee ?? player.position_name ?? player.position ?? "N/A")
             : (player.position_name ?? positionLabels[player.position ?? ""] ?? player.position ?? "N/A");
 
     const matchHistoryTitle = currentLanguage === "et" ? "Kõik mängud" : "Match History";
@@ -724,7 +723,7 @@ function PlayerPage() {
 
     return (
         <div>
-            <header className="bg-estonia-dark px-4 py-10 text-white sm:px-6 sm:py-12 lg:px-14">
+            <header className="px-4 pb-4 pt-6 text-white sm:px-6 lg:px-14">
                 <div className="mx-auto max-w-[1480px]">
                     <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)_320px] xl:grid-cols-[240px_minmax(0,1fr)_360px] xl:gap-8">
                         <img
@@ -746,15 +745,19 @@ function PlayerPage() {
                                         <div className="text-xs uppercase tracking-widest text-white/50">
                                             {t("players.position")}
                                         </div>
-                                        <div className="mt-1">🏐 {localizedPosition}</div>
+                                        <div className="mt-1 flex items-center gap-2">
+                                            <Volleyball className={INFO_ICON_CLASS} aria-hidden />
+                                            {localizedPosition}
+                                        </div>
                                     </div>
 
                                     <div>
                                         <div className="text-xs uppercase tracking-widest text-white/50">
                                             {t("players.height")}
                                         </div>
-                                        <div className="mt-1">
-                                            📏 {player.height_cm ? `${player.height_cm} cm` : "N/A"}
+                                        <div className="mt-1 flex items-center gap-2">
+                                            <Ruler className={INFO_ICON_CLASS} aria-hidden />
+                                            {player.height_cm ? `${player.height_cm} cm` : "N/A"}
                                         </div>
                                     </div>
 
@@ -762,8 +765,8 @@ function PlayerPage() {
                                         <div className="text-xs uppercase tracking-widest text-white/50">
                                             {t("players.birth_date")}
                                         </div>
-                                        <div className="mt-1">
-                                            🎂{" "}
+                                        <div className="mt-1 flex items-center gap-2">
+                                            <Cake className={INFO_ICON_CLASS} aria-hidden />
                                             {player.birth_date
                                                 ? new Date(player.birth_date).toLocaleDateString("en-GB")
                                                 : "N/A"}
@@ -777,8 +780,9 @@ function PlayerPage() {
                                         <div className="text-xs uppercase tracking-widest text-white/50">
                                             {t("players.place_of_birth")}
                                         </div>
-                                        <div className="mt-1">
-                                            📍 {player.place_of_birth ?? "N/A"}
+                                        <div className="mt-1 flex items-center gap-2">
+                                            <MapPin className={INFO_ICON_CLASS} aria-hidden />
+                                            {player.place_of_birth ?? "N/A"}
                                             {player.birth_county ? `, ${player.birth_county}` : ""}
                                         </div>
                                     </div>
@@ -787,15 +791,19 @@ function PlayerPage() {
                                         <div className="text-xs uppercase tracking-widest text-white/50">
                                             {t("players.handedness")}
                                         </div>
-                                        <div className="mt-1">✋ {player.handedness ?? "N/A"}</div>
+                                        <div className="mt-1 flex items-center gap-2">
+                                            <Hand className={INFO_ICON_CLASS} aria-hidden />
+                                            {player.handedness ?? "N/A"}
+                                        </div>
                                     </div>
 
                                     <div>
                                         <div className="text-xs uppercase tracking-widest text-white/50">
                                             {t("players.shirt_numbers")}
                                         </div>
-                                        <div className="mt-1">
-                                            👕 {shirtNumbers.length > 0 ? shirtNumbers.join(", ") : "N/A"}
+                                        <div className="mt-1 flex items-center gap-2">
+                                            <Shirt className={INFO_ICON_CLASS} aria-hidden />
+                                            {shirtNumbers.length > 0 ? shirtNumbers.join(", ") : "N/A"}
                                         </div>
                                     </div>
                                 </div>
@@ -821,15 +829,15 @@ function PlayerPage() {
                 </div>
             </header>
 
-            <main className="mx-auto max-w-[1480px] px-4 py-8 sm:px-6 sm:py-10 lg:px-14">
-                <section className="mb-10 rounded-3xl border border-slate-200 bg-slate-50 p-4 shadow-sm sm:p-6">
-                    <div className="sticky top-24 z-40 -mx-2 mb-6 grid gap-2 rounded-2xl bg-slate-50/95 px-2 py-2 shadow-sm backdrop-blur sm:top-[4.25rem]">
+            <main className="mx-auto max-w-[1480px] px-4 pb-10 pt-4 sm:px-6 lg:px-14">
+                <section className="mb-10">
+                    <div className="mb-6 grid gap-2">
                         <div className="grid grid-cols-3 gap-2">
                             {(["official", "competitive", "all"] as const).map((mode) => (
                                 <button
                                     key={mode}
                                     onClick={() => setStatsMode(mode)}
-                                    className={`rounded-full border px-2.5 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] transition ${statsMode === mode ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"}`}
+                                    className={`flex h-10 items-center justify-center rounded-full border px-2 text-[11px] font-semibold uppercase tracking-[0.08em] transition sm:text-xs ${statsMode === mode ? "border-estonia-blue bg-estonia-blue text-white" : "border-white/35 bg-white/10 text-white hover:bg-white/20"}`}
                                 >
                                     {t(
                                         `common.${mode === "official" ? "official" : mode === "competitive" ? "competitive" : "allMatches"}`,
@@ -893,54 +901,54 @@ function PlayerPage() {
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
-                        <table className="w-full table-fixed border-collapse">
-                            <thead className="bg-slate-50">
-                                <tr className="border-b-2 border-slate-300">
+                    <div className="overflow-x-auto rounded-3xl border border-white/15 bg-white/5">
+                        <table className="w-full min-w-[980px] border-collapse">
+                            <thead className="bg-white/5">
+                                <tr className="border-b-2 border-white/25">
                                     <th
                                         rowSpan={2}
-                                        className="sticky left-0 z-10 border-r-2 border-slate-300 bg-slate-50 px-3 py-2 text-left text-[9px] font-bold uppercase tracking-[0.16em] text-slate-600"
+                                        className="sticky left-0 z-10 border-r-2 border-white/25 bg-[#0d2250] px-3 py-2 text-left text-[9px] font-bold uppercase tracking-[0.16em] text-white/70"
                                     ></th>
 
                                     <th
                                         colSpan={3}
-                                        className="border-r-2 border-slate-300 px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500"
+                                        className="border-r-2 border-white/25 px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-white/60"
                                     ></th>
 
                                     <th
                                         colSpan={3}
-                                        className="border-r-2 border-slate-300 px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500"
+                                        className="border-r-2 border-white/25 px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-white/60"
                                     >
                                         {t("players.statsGroup.serve")}
                                     </th>
 
                                     <th
                                         colSpan={4}
-                                        className="border-r-2 border-slate-300 px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500"
+                                        className="border-r-2 border-white/25 px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-white/60"
                                     >
                                         {t("players.statsGroup.reception")}
                                     </th>
 
                                     <th
                                         colSpan={6}
-                                        className="border-r-2 border-slate-300 px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500"
+                                        className="border-r-2 border-white/25 px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-white/60"
                                     >
                                         {t("players.statsGroup.attack")}
                                     </th>
 
                                     <th
                                         colSpan={1}
-                                        className="px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500"
+                                        className="px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-white/60"
                                     >
                                         {t("players.statsGroup.blocks")}
                                     </th>
                                 </tr>
 
-                                <tr className="border-b-2 border-slate-300">
+                                <tr className="border-b-2 border-white/25">
                                     {statColumns.map((column) => (
                                         <th
                                             key={column.field}
-                                            className={`whitespace-nowrap px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-slate-600 ${column.field === "plus_minus" || column.field === "serve_errors" || column.field === "reception_excellent_pct" || column.field === "attack_efficiency" ? "border-r-2 border-slate-300" : "border-r border-slate-200"}`}
+                                            className={`whitespace-nowrap px-1.5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.16em] text-white/70 ${column.field === "plus_minus" || column.field === "serve_errors" || column.field === "reception_excellent_pct" || column.field === "attack_efficiency" ? "border-r-2 border-white/25" : "border-r border-white/15"}`}
                                         >
                                             {column.label}
                                         </th>
@@ -948,29 +956,29 @@ function PlayerPage() {
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-slate-100">
-                                <tr className="bg-slate-50 font-semibold text-slate-700">
-                                    <td className="sticky left-0 z-10 border-r-2 border-slate-300 bg-inherit px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700">
+                            <tbody className="divide-y divide-white/10">
+                                <tr className="bg-white/5 font-semibold text-white">
+                                    <td className="sticky left-0 z-10 border-r-2 border-white/25 bg-[#0d2250] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-white">
                                         AVG
                                     </td>
                                     {statColumns.map((column) => (
                                         <td
                                             key={`${column.field}-avg`}
-                                            className={`whitespace-nowrap px-1.5 py-2 text-center text-xs text-slate-700 ${column.field === "plus_minus" || column.field === "serve_errors" || column.field === "reception_excellent_pct" || column.field === "attack_efficiency" ? "border-r-2 border-slate-300" : "border-r border-slate-200"}`}
+                                            className={`whitespace-nowrap px-1.5 py-2 text-center text-xs text-white/85 ${column.field === "plus_minus" || column.field === "serve_errors" || column.field === "reception_excellent_pct" || column.field === "attack_efficiency" ? "border-r-2 border-white/25" : "border-r border-white/15"}`}
                                         >
                                             {formatStatValue(column.field, filteredSummary.averages[column.field])}
                                         </td>
                                     ))}
                                 </tr>
 
-                                <tr className="bg-white font-semibold text-slate-700">
-                                    <td className="sticky left-0 z-10 border-r-2 border-slate-300 bg-inherit px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700">
+                                <tr className="bg-transparent font-semibold text-white">
+                                    <td className="sticky left-0 z-10 border-r-2 border-white/25 bg-[#0d2250] px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-white">
                                         TOT
                                     </td>
                                     {statColumns.map((column) => (
                                         <td
                                             key={`${column.field}-tot`}
-                                            className={`whitespace-nowrap px-1.5 py-2 text-center text-xs text-slate-700 ${column.field === "plus_minus" || column.field === "serve_errors" || column.field === "reception_excellent_pct" || column.field === "attack_efficiency" ? "border-r-2 border-slate-300" : "border-r border-slate-200"}`}
+                                            className={`whitespace-nowrap px-1.5 py-2 text-center text-xs text-white/85 ${column.field === "plus_minus" || column.field === "serve_errors" || column.field === "reception_excellent_pct" || column.field === "attack_efficiency" ? "border-r-2 border-white/25" : "border-r border-white/15"}`}
                                         >
                                             {formatStatValue(
                                                 column.field,
@@ -990,35 +998,35 @@ function PlayerPage() {
                     <div className="mt-4 mb-2 flex justify-center gap-2">
                         <button
                             type="button"
-                            className="rounded-full border border-slate-900 bg-slate-900 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-white"
+                            className="rounded-full border border-estonia-blue bg-estonia-blue px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-white"
                         >
-                            {currentLanguage === "et" ? "Ühe mängu parimad" : "Game Highs"}
+                            {currentLanguage === "et" ? "Mängu rekordid" : "Game Highs"}
                         </button>
                     </div>
 
-                    <div className="mt-4 overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
+                    <div className="overflow-x-auto rounded-3xl border border-white/15 bg-white/5">
                         <table className="w-full min-w-[980px] border-collapse">
-                            <thead className="bg-slate-50">
-                                <tr className="border-b border-slate-200">
-                                    <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
+                            <thead className="bg-white/5">
+                                <tr className="border-b border-white/15">
+                                    <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
                                         {t("players.statsField.stat")}
                                     </th>
-                                    <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
+                                    <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
                                         {t("gameHighs.table.value")}
                                     </th>
-                                    <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
+                                    <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
                                         {t("gameHighs.table.opponent")}
                                     </th>
-                                    <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
+                                    <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
                                         {t("gameHighs.table.score")}
                                     </th>
-                                    <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
+                                    <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
                                         {t("gameHighs.table.date")}
                                     </th>
-                                    <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
+                                    <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
                                         {t("gameHighs.table.competition")}
                                     </th>
-                                    <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
+                                    <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
                                         TOP 10
                                     </th>
                                 </tr>
@@ -1032,19 +1040,19 @@ function PlayerPage() {
                                         match?.match_type === "MAM" ? "/match/$matchId/all" : "/match/$matchId";
                                     const resultStyle =
                                         match && match.estonia_sets > match.opponent_sets
-                                            ? "text-estonia-blue"
+                                            ? "text-blue-400"
                                             : match && match.estonia_sets === match.opponent_sets
-                                                ? "text-green-700"
-                                                : "text-red-700";
+                                                ? "text-green-300"
+                                                : "text-red-300";
 
                                     return (
                                         <Fragment key={item.field}>
-                                            <tr className="border-t border-slate-100">
-                                                <td className="px-3 py-2 text-sm text-slate-700">{item.label}</td>
-                                                <td className="px-3 py-2 text-center text-sm font-semibold text-estonia-dark">
+                                            <tr className="border-t border-white/10">
+                                                <td className="px-3 py-2 text-sm text-white/85">{item.label}</td>
+                                                <td className="px-3 py-2 text-center text-sm font-semibold text-white">
                                                     {best ? formatStatValue(item.field, best.value) : "—"}
                                                 </td>
-                                                <td className="px-3 py-2 text-sm text-slate-700">
+                                                <td className="px-3 py-2 text-sm text-white/85">
                                                     {match ? getLocalizedOpponent(match) : "—"}
                                                 </td>
                                                 <td className="px-3 py-2 text-center text-sm">
@@ -1062,10 +1070,10 @@ function PlayerPage() {
                                                         "—"
                                                     )}
                                                 </td>
-                                                <td className="px-3 py-2 text-center text-sm text-slate-700">
+                                                <td className="px-3 py-2 text-center text-sm text-white/85">
                                                     {match ? new Date(match.match_date).toLocaleDateString("en-GB") : "—"}
                                                 </td>
-                                                <td className="px-3 py-2 text-sm text-slate-700">
+                                                <td className="px-3 py-2 text-sm text-white/85">
                                                     {match ? (getLocalizedCompetition(match) ?? "—") : "—"}
                                                 </td>
                                                 <td className="px-3 py-2 text-center">
@@ -1077,41 +1085,41 @@ function PlayerPage() {
                                                                     current === item.field ? null : item.field,
                                                                 )
                                                             }
-                                                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-base font-bold text-slate-800 transition hover:border-estonia-blue hover:text-estonia-blue"
+                                                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-white/5 text-base font-bold text-white transition hover:border-estonia-blue hover:text-estonia-blue"
                                                             aria-label="Toggle top 10"
                                                             title="Toggle top 10"
                                                         >
                                                             {expandedGameHighMetric === item.field ? "▴" : "▾"}
                                                         </button>
                                                     ) : (
-                                                        <span className="text-slate-300">—</span>
+                                                        <span className="text-white/40">—</span>
                                                     )}
                                                 </td>
                                             </tr>
 
                                             {expandedGameHighMetric === item.field && (
-                                                <tr className="border-t border-slate-100 bg-slate-50/50">
+                                                <tr className="border-t border-white/10 bg-white/5">
                                                     <td colSpan={7} className="p-3">
-                                                        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                                                        <div className="overflow-x-auto rounded-lg border border-white/15 bg-white/5">
                                                             <table className="min-w-[760px] w-full border-collapse">
-                                                                <thead className="bg-slate-50">
+                                                                <thead className="bg-white/5">
                                                                     <tr>
-                                                                        <th className="px-2 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                                                                        <th className="px-2 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
                                                                             #
                                                                         </th>
-                                                                        <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                                                                        <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
                                                                             {t("gameHighs.table.value")}
                                                                         </th>
-                                                                        <th className="px-2 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                                                                        <th className="px-2 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
                                                                             {t("gameHighs.table.opponent")}
                                                                         </th>
-                                                                        <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                                                                        <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
                                                                             {t("gameHighs.table.score")}
                                                                         </th>
-                                                                        <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                                                                        <th className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
                                                                             {t("gameHighs.table.date")}
                                                                         </th>
-                                                                        <th className="px-2 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                                                                        <th className="px-2 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
                                                                             {t("gameHighs.table.competition")}
                                                                         </th>
                                                                     </tr>
@@ -1126,20 +1134,20 @@ function PlayerPage() {
                                                                                 : "/match/$matchId";
                                                                         const topResultStyle =
                                                                             topMatch.estonia_sets > topMatch.opponent_sets
-                                                                                ? "text-estonia-blue"
+                                                                                ? "text-blue-400"
                                                                                 : topMatch.estonia_sets === topMatch.opponent_sets
-                                                                                    ? "text-green-700"
-                                                                                    : "text-red-700";
+                                                                                    ? "text-green-300"
+                                                                                    : "text-red-300";
 
                                                                         return (
-                                                                            <tr key={`${item.field}-${topAppearance.appearance_id}-${index}`} className="border-t border-slate-100">
-                                                                                <td className="px-2 py-2 text-sm text-slate-600">
+                                                                            <tr key={`${item.field}-${topAppearance.appearance_id}-${index}`} className="border-t border-white/10">
+                                                                                <td className="px-2 py-2 text-sm text-white/70">
                                                                                     #{index + 1}
                                                                                 </td>
-                                                                                <td className="px-2 py-2 text-center text-sm font-semibold text-estonia-dark">
+                                                                                <td className="px-2 py-2 text-center text-sm font-semibold text-white">
                                                                                     {formatStatValue(item.field, entry.value)}
                                                                                 </td>
-                                                                                <td className="px-2 py-2 text-sm text-slate-700">
+                                                                                <td className="px-2 py-2 text-sm text-white/85">
                                                                                     {getLocalizedOpponent(topMatch)}
                                                                                 </td>
                                                                                 <td className="px-2 py-2 text-center text-sm">
@@ -1151,10 +1159,10 @@ function PlayerPage() {
                                                                                         {topMatch.estonia_sets}-{topMatch.opponent_sets}
                                                                                     </Link>
                                                                                 </td>
-                                                                                <td className="px-2 py-2 text-center text-sm text-slate-700">
+                                                                                <td className="px-2 py-2 text-center text-sm text-white/85">
                                                                                     {new Date(topMatch.match_date).toLocaleDateString("en-GB")}
                                                                                 </td>
-                                                                                <td className="px-2 py-2 text-sm text-slate-700">
+                                                                                <td className="px-2 py-2 text-sm text-white/85">
                                                                                     {getLocalizedCompetition(topMatch) ?? "—"}
                                                                                 </td>
                                                                             </tr>
@@ -1174,19 +1182,19 @@ function PlayerPage() {
                     </div>
                 </section>
 
-                <h2 className="mb-6 text-center font-display text-3xl uppercase italic">{matchHistoryTitle}</h2>
+                <h2 className="mb-6 text-center font-display text-3xl uppercase italic text-white">{matchHistoryTitle}</h2>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div className="overflow-x-auto rounded-3xl border border-white/15 bg-white/5">
                     <table className="w-full min-w-[980px] border-collapse">
-                        <thead className="bg-slate-50">
-                            <tr className="border-b border-slate-200">
-                                <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">#</th>
-                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{matchHistoryDateLabel}</th>
-                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{matchHistoryOpponentLabel}</th>
-                                <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{matchHistoryScoreLabel}</th>
-                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{matchHistoryCompetitionLabel}</th>
-                                <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{matchHistoryPositionLabel}</th>
-                                <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{matchHistorySetsLabel}</th>
+                        <thead className="bg-white/5">
+                            <tr className="border-b border-white/15">
+                                <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">#</th>
+                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{matchHistoryDateLabel}</th>
+                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{matchHistoryOpponentLabel}</th>
+                                <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{matchHistoryScoreLabel}</th>
+                                <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{matchHistoryCompetitionLabel}</th>
+                                <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{matchHistoryPositionLabel}</th>
+                                <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">{matchHistorySetsLabel}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1198,18 +1206,18 @@ function PlayerPage() {
                                     match.match_type === "MAM" ? "/match/$matchId/all" : "/match/$matchId";
                                 const resultStyle =
                                     match.estonia_sets > match.opponent_sets
-                                        ? "text-estonia-blue"
+                                        ? "text-blue-400"
                                         : match.estonia_sets === match.opponent_sets
-                                            ? "text-green-700"
-                                            : "text-red-700";
+                                            ? "text-green-300"
+                                            : "text-red-300";
 
                                 return (
-                                    <tr key={a.appearance_id} className={`border-t border-slate-100 ${match.am ? "bg-white" : "bg-slate-100"}`}>
-                                        <td className="px-3 py-2.5 text-center text-sm text-slate-500">{index + 1}</td>
-                                        <td className="px-3 py-2.5 text-sm text-slate-700">
+                                    <tr key={a.appearance_id} className={`border-t border-white/10 ${match.am ? "bg-transparent" : "bg-white/5"}`}>
+                                        <td className="px-3 py-2.5 text-center text-sm text-white/60">{index + 1}</td>
+                                        <td className="px-3 py-2.5 text-sm text-white/85">
                                             {new Date(match.match_date).toLocaleDateString("en-GB")}
                                         </td>
-                                        <td className="px-3 py-2.5 text-sm text-slate-700">{getLocalizedOpponent(match)}</td>
+                                        <td className="px-3 py-2.5 text-sm text-white/85">{getLocalizedOpponent(match)}</td>
                                         <td className="px-3 py-2.5 text-center text-sm">
                                             <Link
                                                 to={scoreTarget}
@@ -1221,9 +1229,9 @@ function PlayerPage() {
                                                 {match.estonia_sets}–{match.opponent_sets}
                                             </Link>
                                         </td>
-                                        <td className="px-3 py-2.5 text-sm text-slate-700">{getLocalizedCompetition(match) ?? "—"}</td>
-                                        <td className="px-3 py-2.5 text-center text-sm text-slate-700">{a.player_position_in_match ?? "—"}</td>
-                                        <td className="px-3 py-2.5 text-center text-sm text-slate-700">{getSetCountFromPositions(a)}</td>
+                                        <td className="px-3 py-2.5 text-sm text-white/85">{getLocalizedCompetition(match) ?? "—"}</td>
+                                        <td className="px-3 py-2.5 text-center text-sm text-white/85">{a.player_position_in_match ?? "—"}</td>
+                                        <td className="px-3 py-2.5 text-center text-sm text-white/85">{getSetCountFromPositions(a)}</td>
                                     </tr>
                                 );
                             })}

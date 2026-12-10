@@ -15,6 +15,7 @@ import {
     type TriviaSetRow,
 } from "@/lib/trivia.queries";
 import { useTranslation } from "react-i18next";
+import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
 
 export const Route = createFileRoute("/trivia")({
     head: () => ({
@@ -379,8 +380,8 @@ function TriviaPage() {
     return (
         <main className="mx-auto w-full max-w-[1400px] px-6 py-10 text-slate-900">
             <div
-                style={{ top: navHeight }}
-                className="sticky z-30 mb-6 rounded-2xl bg-estonia-dark p-6 text-white shadow-sm md:p-8"
+                style={{ top: navHeight, ...HOME_HERO_BACKGROUND }}
+                className="sticky z-30 mb-6 text-white"
             >
                 <div className="grid gap-5 lg:grid-cols-3">
                     <FilterGroup label={text.matchType}>

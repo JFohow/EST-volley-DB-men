@@ -1136,7 +1136,7 @@ function TotalTopPage() {
 
     return (
         <main className="mx-auto w-full max-w-[1400px] px-6 py-10 text-slate-900">
-            <div className="mb-6 rounded-2xl bg-estonia-dark p-6 text-white shadow-sm md:p-8">
+            <div className="mb-6 text-white">
                 <div className="mx-auto mb-5 grid w-full max-w-[520px] grid-cols-2 gap-2">
                     <button
                         type="button"
@@ -1260,7 +1260,7 @@ function TotalTopPage() {
                 </div>
             </div>
 
-            <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-estonia-dark">
+            <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-white">
                 {displayMode === "total"
                     ? "Eesti koondise kõigi aegade edetabelid"
                     : "Eesti koondise kõigi aegade edetabelid mängu kohta"}

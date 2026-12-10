@@ -1,13 +1,16 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { BarChart3, CalendarDays, ClipboardList, House, Trophy, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { CSSProperties } from "react";
 import i18n from "@/i18n";
+import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
 
 function TeamSwitcher() {
   const { t } = useTranslation();
   const pathname = useLocation({ select: (location) => location.pathname });
   const isWomen = pathname.startsWith("/women");
   const menuLinkClass =
-    "block whitespace-nowrap px-4 py-2 text-xs font-medium uppercase tracking-wide transition-colors hover:bg-white/10 hover:text-estonia-blue sm:text-sm";
+    "block whitespace-nowrap px-4 py-2 text-xs font-medium uppercase tracking-wide transition-colors hover:bg-white/10 hover:text-[#2563EB] sm:text-sm";
 
   return (
     <div className="group relative">
@@ -22,7 +25,7 @@ function TeamSwitcher() {
         </span>
       </button>
       <div className="invisible absolute left-0 top-full z-50 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-        <div className="flex flex-col rounded-b-md bg-estonia-dark pb-2 shadow-lg">
+        <div className="flex flex-col rounded-b-md bg-[#071A3B] pb-2 shadow-lg">
           <Link to="/men" className={menuLinkClass}>
             {t("preview.men")}
           </Link>
@@ -35,28 +38,44 @@ function TeamSwitcher() {
   );
 }
 
-function GameHighsMenu() {
+const NAV_ICON_CLASS = "h-6 w-6 shrink-0 text-[#3988E9]";
+
+function RecordsMenu() {
   const { t } = useTranslation();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const isActive =
+    pathname.startsWith("/game-highs") ||
+    pathname.startsWith("/total-top") ||
+    pathname.startsWith("/trivia");
   const menuLinkClass =
-    "block whitespace-nowrap px-4 py-2 text-xs font-medium uppercase tracking-wide transition-colors hover:bg-white/10 hover:text-estonia-blue sm:text-sm";
+    "block whitespace-nowrap px-4 py-2 text-xs font-medium uppercase tracking-wide transition-colors hover:bg-white/10 hover:text-[#2563EB] sm:text-sm";
 
   return (
     <div className="group relative">
-      <Link
-        to="/game-highs"
-        search={{ view: "players" }}
-        className="transition-colors hover:text-estonia-blue"
-        activeProps={{ className: "text-estonia-blue" }}
+      <button
+        type="button"
+        aria-haspopup="menu"
+        className={`flex items-center gap-2 uppercase tracking-wide transition-colors hover:text-[#2563EB] ${isActive ? "text-[#2563EB]" : ""}`}
       >
-        {t("nav.gameHighs")}
-      </Link>
+        <Trophy className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+        {t("nav.recordsTrivia")}{" "}
+        <span aria-hidden="true" className="text-[10px] opacity-70">
+          ▾
+        </span>
+      </button>
       <div className="invisible absolute left-0 top-full z-50 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-        <div className="rounded-md border border-white/10 bg-estonia-dark py-2 shadow-lg">
+        <div className="rounded-md border border-white/10 bg-[#071A3B] py-2 shadow-lg">
           <Link to="/game-highs" search={{ view: "players" }} className={menuLinkClass}>
             {t("nav.gameHighsByPlayers")}
           </Link>
           <Link to="/game-highs" search={{ view: "team" }} className={menuLinkClass}>
             {t("nav.gameHighsByNation")}
+          </Link>
+          <Link to="/total-top" className={menuLinkClass}>
+            {t("nav.totalTop")}
+          </Link>
+          <Link to="/trivia" className={menuLinkClass}>
+            {t("nav.trivia")}
           </Link>
         </div>
       </div>
@@ -68,74 +87,66 @@ export function SiteNav() {
   const { t } = useTranslation();
   const pathname = useLocation({ select: (location) => location.pathname });
   const isWomen = pathname.startsWith("/women");
+  const isMenSite = !isWomen;
 
   return (
-    <nav className="sticky top-0 z-50 bg-estonia-dark text-white shadow-lg">
+    <nav
+      className={`sticky top-0 z-50 bg-[#071A3B] text-white ${isMenSite ? "" : "shadow-lg"}`}
+      style={isMenSite ? HOME_HERO_BACKGROUND : undefined}
+    >
       <div className="flex flex-wrap items-center gap-4 px-4 py-3 sm:px-6 sm:py-4">
         <TeamSwitcher />
         <div className="order-3 w-full sm:order-none sm:w-auto">
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium uppercase tracking-wide opacity-80 sm:gap-6 sm:text-sm">
             <Link
-              to={isWomen ? "/women/matches" : "/matches"}
-              className="transition-colors hover:text-estonia-blue"
-              activeProps={{ className: "text-estonia-blue" }}
+              to={isWomen ? "/women" : "/men"}
+              activeOptions={{ exact: true }}
+              className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+              activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
             >
+              <House className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+              {t("nav.home")}
+            </Link>
+
+            <Link
+              to={isWomen ? "/women/matches" : "/matches"}
+              className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+              activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+            >
+              <CalendarDays className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
               {t("nav.matches")}
             </Link>
 
-            {isWomen ? (
-              <Link
-                to="/women/players"
-                className="transition-colors hover:text-estonia-blue"
-                activeProps={{ className: "text-estonia-blue" }}
-              >
-                {t("nav.players")}
-              </Link>
-            ) : null}
+            <Link
+              to={isWomen ? "/women/players" : "/players"}
+              className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+              activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+            >
+              <Users className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+              {t("nav.players")}
+            </Link>
 
             {isWomen ? null : (
               <>
                 <Link
-                  to="/players"
-                  className="transition-colors hover:text-estonia-blue"
-                  activeProps={{ className: "text-estonia-blue" }}
-                >
-                  {t("nav.players")}
-                </Link>
-
-                <Link
                   to="/coaches"
-                  className="transition-colors hover:text-estonia-blue"
-                  activeProps={{ className: "text-estonia-blue" }}
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
                 >
+                  <ClipboardList className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
                   {t("nav.coaches")}
-                </Link>
-
-                <GameHighsMenu />
-
-                <Link
-                  to="/total-top"
-                  className="transition-colors hover:text-estonia-blue"
-                  activeProps={{ className: "text-estonia-blue" }}
-                >
-                  {t("nav.totalTop")}
                 </Link>
 
                 <Link
                   to="/statistics"
-                  className="transition-colors hover:text-estonia-blue"
-                  activeProps={{ className: "text-estonia-blue" }}
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
                 >
+                  <BarChart3 className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
                   {t("nav.statistics")}
                 </Link>
 
-                <Link
-                  to="/trivia"
-                  className="transition-colors hover:text-estonia-blue"
-                  activeProps={{ className: "text-estonia-blue" }}
-                >
-                  {t("nav.trivia")}
-                </Link>
+                <RecordsMenu />
               </>
             )}
           </div>
@@ -184,8 +195,13 @@ export function LanguageSwitch({ variant = "nav" }: { variant?: "nav" | "light" 
 }
 
 export function SiteFooter() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const isMenSite = !pathname.startsWith("/women");
   return (
-    <footer className="border-t border-slate-200 py-4 text-center text-sm text-slate-500">
+    <footer
+      className={`py-4 text-center text-sm ${isMenSite ? "bg-[#071A3B] text-slate-300" : "border-t border-slate-200 text-slate-500"}`}
+      style={isMenSite ? HOME_HERO_BACKGROUND : undefined}
+    >
       © Fohow 2026
     </footer>
   );

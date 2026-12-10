@@ -45,10 +45,10 @@ function CoachPage() {
 
     const getResultStyle = (match: typeof matches[number]): string =>
         match.estonia_sets > match.opponent_sets
-            ? "text-estonia-blue"
+            ? "text-blue-400"
             : match.estonia_sets === match.opponent_sets
-                ? "text-green-700"
-                : "text-red-700";
+                ? "text-green-300"
+                : "text-red-300";
 
     const getMatchRoute = (match: typeof matches[number]) =>
         getMatchType(match) === "MAM" ? "/match/$matchId/all" : "/match/$matchId";
@@ -113,24 +113,23 @@ function CoachPage() {
 
     const birthCountry = i18n.language?.startsWith("et") && coach.birth_country === "Estonia" ? "Eesti" : coach.birth_country;
 
-    const dateOfBirthLabel = currentLanguage === "et" ? "Sunniaeg" : "Date of Birth";
+    const dateOfBirthLabel = currentLanguage === "et" ? "Sünniaeg" : "Date of Birth";
     const nationalityLabel = currentLanguage === "et" ? "Rahvus" : "Nationality";
-    const nationalTeamDebutLabel = currentLanguage === "et" ? "Koondise debuut" : "National Team Debut";
-    const lastMatchLabel = currentLanguage === "et" ? "Viimane mang" : "Last Match";
-    const matchHistoryTitle = currentLanguage === "et" ? "Koik mangud" : "Match History";
-    const dateLabel = currentLanguage === "et" ? "Kuupaev" : "Date";
+    const nationalTeamDebutLabel = currentLanguage === "et" ? "Rahvuskoondise debüüt" : "National Team Debut";
+    const lastMatchLabel = currentLanguage === "et" ? "Viimane mäng" : "Last Match";
+    const matchHistoryTitle = currentLanguage === "et" ? "Kõik mängud" : "Match History";
+    const dateLabel = currentLanguage === "et" ? "Kuupäev" : "Date";
     const opponentLabel = currentLanguage === "et" ? "Vastane" : "Opponent";
     const scoreLabel = currentLanguage === "et" ? "Tulemus" : "Score";
-    const competitionLabel = currentLanguage === "et" ? "Voistlus" : "Competition";
-    const setsLabel = currentLanguage === "et" ? "Geime" : "Sets";
-    const officialGamesLabel = currentLanguage === "et" ? "Ametlikud mangud" : "Official Games";
-    const competitiveGamesLabel = currentLanguage === "et" ? "Voistlusmangud" : "Competitive Games";
-    const allGamesLabel = currentLanguage === "et" ? "Koik mangud" : "All Games";
-    const noMatchesLabel = currentLanguage === "et" ? "Mange ei leitud" : "No matches found";
+    const competitionLabel = currentLanguage === "et" ? "Võistlus" : "Competition";
+    const officialGamesLabel = currentLanguage === "et" ? "Ametlikud mängud" : "Official Games";
+    const competitiveGamesLabel = currentLanguage === "et" ? "Võistlusmängud" : "Competitive Games";
+    const allGamesLabel = currentLanguage === "et" ? "Kõik mängud" : "All Games";
+    const noMatchesLabel = currentLanguage === "et" ? "Mänge ei leitud" : "No matches found";
 
     return (
-        <div className="text-slate-900">
-            <header className="bg-estonia-dark px-4 py-10 text-white sm:px-6 sm:py-12">
+        <div className="text-white">
+            <header className="px-4 pb-4 pt-4 text-white sm:px-6">
                 <div className="mx-auto max-w-7xl">
                     <div className="grid gap-8 lg:grid-cols-[220px_260px_260px_340px]">
                         {coach.photo_url ? (
@@ -183,8 +182,8 @@ function CoachPage() {
                 </div>
             </header>
 
-            <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-                <section className="mb-10 rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
+            <main className="mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10">
+                <section className="mb-10">
                     <div className="grid gap-4 md:grid-cols-3">
                         <ResultCard
                             title={officialGamesLabel}
@@ -212,18 +211,18 @@ function CoachPage() {
                     </div>
                 </section>
 
-                <h2 className="mb-6 font-display text-3xl uppercase italic">
+                <h2 className="mb-6 font-display text-3xl uppercase italic text-white">
                     {matchHistoryTitle}
                 </h2>
 
-                <div className="mb-6 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:grid-cols-3">
+                <div className="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {(["official", "competitive", "all"] as const).map((mode) => (
                         <button
                             key={mode}
                             onClick={() => setMatchMode(mode)}
-                            className={`rounded-full border px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] transition ${matchMode === mode
-                                ? "border-slate-900 bg-slate-900 text-white"
-                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                            className={`flex h-10 items-center justify-center rounded-full border px-3 text-xs font-semibold uppercase tracking-[0.18em] transition ${matchMode === mode
+                                ? "border-estonia-blue bg-estonia-blue text-white"
+                                : "border-white/35 bg-white/10 text-white hover:bg-white/20"
                                 }`}
                         >
                             {mode === "official"
@@ -235,9 +234,9 @@ function CoachPage() {
                     ))}
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div className="overflow-x-auto rounded-xl border border-white/15 bg-white/5">
                     <div className="min-w-[860px]">
-                        <div className="grid grid-cols-12 gap-3 border-b border-slate-100 bg-slate-50 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                        <div className="grid grid-cols-12 gap-3 border-b border-white/15 bg-white/5 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-white/55">
                             <div className="col-span-1 text-center">#</div>
                             <div className="col-span-2">{dateLabel}</div>
                             <div className="col-span-3">{opponentLabel}</div>
@@ -249,17 +248,17 @@ function CoachPage() {
                             sortedFilteredMatches.map((match, index) => (
                                 <div
                                     key={match.match_id}
-                                    className="grid grid-cols-12 gap-3 border-t border-slate-100 px-6 py-4"
+                                    className="grid grid-cols-12 items-center gap-3 border-t border-white/10 px-6 py-4 hover:bg-white/10"
                                 >
-                                    <div className="col-span-1 text-center text-slate-500">
+                                    <div className="col-span-1 text-center text-white/55">
                                         {index + 1}
                                     </div>
 
-                                    <div className="col-span-2">
+                                    <div className="col-span-2 text-white">
                                         {new Date(match.match_date).toLocaleDateString("en-GB")}
                                     </div>
 
-                                    <div className="col-span-3">
+                                    <div className="col-span-3 text-white">
                                         {currentLanguage === "et" ? match.opponent : match.opponent_en ?? match.opponent}
                                     </div>
 
@@ -275,13 +274,13 @@ function CoachPage() {
                                         </Link>
                                     </div>
 
-                                    <div className="col-span-4">
+                                    <div className="col-span-4 text-white/85">
                                         {match.competition || "-"}
                                     </div>
                                 </div>
                             ))
                         ) : (
-                            <div className="px-8 py-12 text-center text-slate-600">
+                            <div className="px-8 py-12 text-center text-white/60">
                                 {noMatchesLabel}
                             </div>
                         )}
@@ -306,15 +305,15 @@ function ResultCard({
     winPct: string;
 }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="text-center text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
+        <div className="rounded-2xl border border-white/15 bg-white/5 p-5">
+            <div className="text-center text-xs font-bold uppercase tracking-[0.2em] text-white/55">
                 {title}
             </div>
-            <div className="mt-3 text-center text-3xl font-black text-slate-900">
+            <div className="mt-3 text-center text-3xl font-black text-white">
                 {total}
-                <span className="ml-2 text-xl font-bold text-slate-700">({wins} - {losses})</span>
+                <span className="ml-2 text-xl font-bold text-white/85">({wins} - {losses})</span>
             </div>
-            <div className="mt-2 text-center text-sm font-bold uppercase tracking-wide text-slate-700">
+            <div className="mt-2 text-center text-sm font-bold uppercase tracking-wide text-white/85">
                 WIN%: {winPct}
             </div>
         </div>

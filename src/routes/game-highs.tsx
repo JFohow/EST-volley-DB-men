@@ -2083,7 +2083,7 @@ function GameHighsPage() {
 
   return (
     <main className="mx-auto w-full max-w-[1400px] px-6 py-10 text-slate-900">
-      <div className="mb-6 rounded-2xl bg-estonia-dark p-6 text-white shadow-sm md:p-8">
+      <div className="mb-6 text-white">
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="text-center">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
@@ -2207,7 +2207,7 @@ function GameHighsPage() {
       </div>
       {viewMode === "PLAYERS" && (
         <section>
-          <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-estonia-dark">
+          <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-white">
             {isEstonian ? "Mängijate mängu maksimumid" : "Game Highs by Players"}
           </h2>
 
@@ -2509,7 +2509,7 @@ function GameHighsPage() {
 
       {viewMode === "TEAM" && (
         <section>
-          <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-estonia-dark">
+          <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-white">
             {isEstonian ? "Koondise Ühe mängu parimad" : "National Team Game Highs"}
           </h2>
 

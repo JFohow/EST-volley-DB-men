@@ -30,6 +30,7 @@ export function getCountryFlag(country: string | null | undefined): string {
     denmark: "🇩🇰",
     "czech republic": "🇨🇿",
     slovakia: "🇸🇰",
+    ukraine: "🇺🇦",
   };
   return map[normalized] ?? "🌍";
 }

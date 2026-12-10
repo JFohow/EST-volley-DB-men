@@ -1,12 +1,14 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
 import { useQueryClient, useSuspenseQuery, useQueryErrorResetBoundary } from "@tanstack/react-query";
-import { homeSummaryOptions, type RecentMatch } from "@/lib/home.queries";
+import { homeSummaryOptions, recentMatchesOptions, type MatchFilter, type RecentMatch } from "@/lib/home.queries";
 import { gameHighsOptions, type GameHighRow } from "@/lib/game-highs.queries";
 import { totalTopOptions, type TotalTopRow } from "@/lib/total-top.queries";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { formatSetScore } from "@/lib/set-scores";
+import { getCountryFlag } from "@/lib/country-flags";
 import {
   homeCardConfigOptions,
   homeCardConfigQueryKey,
@@ -14,6 +16,15 @@ import {
 } from "@/lib/home-card-config";
 
 const ADMIN_EMAILS = new Set(["karl_juhkami@hotmail.com", "mjuhkami@gmail.com"]);
+
+type CoverageMatchType = "official" | "competitive" | "nonCompetitive" | "all";
+
+const RECENT_FILTER_BY_COVERAGE: Record<CoverageMatchType, MatchFilter> = {
+  official: "official",
+  competitive: "competition",
+  nonCompetitive: "unofficial",
+  all: "all",
+};
 
 export const Route = createFileRoute("/men")({
   head: () => ({
@@ -389,12 +400,6 @@ function fmt(n: number) {
   return n.toLocaleString("en-US");
 }
 
-function toNullableNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 function toNumberOrDefault(value: unknown, fallback = 0): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
@@ -407,46 +412,12 @@ function HomePage() {
   const { data: gameHighRows } = useSuspenseQuery(gameHighsOptions());
   const { data: homeCardConfigs } = useSuspenseQuery(homeCardConfigOptions());
   const queryClient = useQueryClient();
-  const [activeLeaderIndex, setActiveLeaderIndex] = useState(0);
-  const [coverageMatchType, setCoverageMatchType] = useState<
-    "official" | "competitive" | "nonCompetitive" | "all"
-  >("official");
+  const [coverageMatchType, setCoverageMatchType] = useState<CoverageMatchType>("official");
+  const recentFilter = RECENT_FILTER_BY_COVERAGE[coverageMatchType];
+  const { data: recentMatches } = useSuspenseQuery(recentMatchesOptions(recentFilter));
   const [isAdmin, setIsAdmin] = useState(false);
   const [savingHomeCardId, setSavingHomeCardId] = useState<string | null>(null);
   const [homeCardConfigStatus, setHomeCardConfigStatus] = useState("");
-  const [isSavingImport, setIsSavingImport] = useState(false);
-  const [importStatus, setImportStatus] = useState<string>("");
-  const [createdMatchId, setCreatedMatchId] = useState<number | null>(null);
-  const [targetMatchId, setTargetMatchId] = useState("");
-  const [setsPayloadText, setSetsPayloadText] = useState(
-    '[\n  { "set_number": 1, "estonia_points": 25, "opponent_points": 19 }\n]',
-  );
-  const [appearancesPayloadText, setAppearancesPayloadText] = useState(
-    '[\n  { "player_id": 1, "on_the_bench": false, "captain": false, "player_position_in_match": "OH", "shirt_number": 7 }\n]',
-  );
-  const [statsPayloadText, setStatsPayloadText] = useState(
-    '[\n  { "player_id": 1, "stats_version": "AM", "points": 12, "plus_minus": 8, "break_points": 4, "serve_total": 20, "serve_aces": 2, "serve_errors": 1, "reception_total": 15, "reception_errors": 1, "reception_positive_pct": 60, "reception_excellent_pct": 33, "attack_total": 18, "attack_kills": 9, "attack_errors": 2, "attack_blocked": 1, "attack_kill_pct": 50, "attack_efficiency": 33, "block_points": 1 }\n]',
-  );
-  const [setsStatus, setSetsStatus] = useState("");
-  const [appearancesStatus, setAppearancesStatus] = useState("");
-  const [statsStatus, setStatsStatus] = useState("");
-  const [isSavingSets, setIsSavingSets] = useState(false);
-  const [isSavingAppearances, setIsSavingAppearances] = useState(false);
-  const [isSavingStats, setIsSavingStats] = useState(false);
-  const [importDraft, setImportDraft] = useState({
-    matchDate: "",
-    opponent: "",
-    opponentEn: "",
-    competition: "",
-    competitionEn: "",
-    city: "",
-    cityEn: "",
-    estoniaSets: "",
-    opponentSets: "",
-    am: true,
-    vm: false,
-    mam: false,
-  });
   const coverageCounts = data.matchCoverage[coverageMatchType];
 
   const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
@@ -513,7 +484,7 @@ function HomePage() {
           isPercent: field.isPercent === true,
           opponent,
           competition: competition ?? "—",
-          matchDate: new Date(leader.matchDate).toLocaleDateString("en-GB", {
+          matchDate: new Date(leader.matchDate).toLocaleDateString(currentLanguage === "et" ? "et-EE" : "en-GB", {
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -525,9 +496,9 @@ function HomePage() {
       .filter((leader): leader is GameHighRotatingCard => leader !== null);
   }, [gameHighRows, currentLanguage, t]);
 
-  const rotatingLeaders = useMemo<RotatingLeaderCard[]>(() => {
-    const cards: RotatingLeaderCard[] = [
-      ...topLeaders.map((leader) => ({
+  const allTimeLeaders = useMemo<RotatingLeaderCard[]>(() => {
+    return topLeaders
+      .map((leader) => ({
         kind: "totalTop" as const,
         title: leader.statLabel,
         configId: leader.configId,
@@ -538,44 +509,14 @@ function HomePage() {
           leader.stat === "receptionExcellentPct" ||
           leader.stat === "attackKillPct" ||
           leader.stat === "attackEfficiency",
-      })),
-      ...gameHighLeaders.map((leader) => ({
-        ...leader,
-      })),
-    ];
+      }))
+      .filter((leader) => (homeCardConfigMap.get(leader.configId)?.enabled ?? true));
+  }, [homeCardConfigMap, topLeaders]);
 
-    return cards.filter((leader) => (homeCardConfigMap.get(leader.configId)?.enabled ?? true));
-  }, [gameHighLeaders, homeCardConfigMap, topLeaders]);
-
-  useEffect(() => {
-    if (rotatingLeaders.length === 0) {
-      setActiveLeaderIndex(0);
-      return;
-    }
-    setActiveLeaderIndex((current) => current % rotatingLeaders.length);
-  }, [rotatingLeaders.length]);
-
-  useEffect(() => {
-    if (rotatingLeaders.length <= 1) {
-      return;
-    }
-
-    const interval = setInterval(() => {
-      setActiveLeaderIndex((current) => {
-        let next = current;
-        while (next === current) {
-          next = Math.floor(Math.random() * rotatingLeaders.length);
-        }
-        return next;
-      });
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, [rotatingLeaders.length]);
-
-  const activeLeader =
-    rotatingLeaders.length > 0 ? rotatingLeaders[activeLeaderIndex % rotatingLeaders.length] : null;
-  const canManuallyCycleLeaders = rotatingLeaders.length > 1;
+  const matchLeaders = useMemo<RotatingLeaderCard[]>(
+    () => gameHighLeaders.filter((leader) => (homeCardConfigMap.get(leader.configId)?.enabled ?? true)),
+    [gameHighLeaders, homeCardConfigMap],
+  );
 
   async function updateHomeCardConfig(config: HomeCardMetricConfig) {
     if (!isAdmin || savingHomeCardId) return;
@@ -626,374 +567,100 @@ function HomePage() {
     };
   }, []);
 
-  async function handleSaveMatch() {
-    if (!isAdmin) {
-      setImportStatus("Only admin users can save matches.");
-      return;
-    }
-
-    if (!importDraft.matchDate || !importDraft.opponent.trim()) {
-      setImportStatus("Match date and opponent are required.");
-      return;
-    }
-
-    const estoniaSets = Number(importDraft.estoniaSets);
-    const opponentSets = Number(importDraft.opponentSets);
-
-    if (
-      !Number.isFinite(estoniaSets) ||
-      estoniaSets < 0 ||
-      !Number.isFinite(opponentSets) ||
-      opponentSets < 0
-    ) {
-      setImportStatus("Set scores must be non-negative numbers.");
-      return;
-    }
-
-    const matchType = importDraft.vm ? "VM" : importDraft.am ? "AM" : "MAM";
-
-    setIsSavingImport(true);
-    setImportStatus("");
-    setCreatedMatchId(null);
-
-    const payload = {
-      match_date: importDraft.matchDate,
-      opponent: importDraft.opponent.trim(),
-      opponent_en: importDraft.opponentEn.trim() || null,
-      competition: importDraft.competition.trim() || null,
-      competition_en: importDraft.competitionEn.trim() || null,
-      city: importDraft.city.trim() || null,
-      city_en: importDraft.cityEn.trim() || null,
-      estonia_sets: estoniaSets,
-      opponent_sets: opponentSets,
-      am: importDraft.am,
-      vm: importDraft.vm,
-      mam: importDraft.mam,
-      match_type: matchType as "VM" | "AM" | "MAM",
-      has_additional_sets: false,
-      additional_sets_count: 0,
-    };
-
-    const { data: inserted, error } = await supabase
-      .from("matches")
-      .insert(payload)
-      .select("match_id")
-      .single();
-
-    if (error) {
-      setImportStatus(error.message);
-      setIsSavingImport(false);
-      return;
-    }
-
-    setCreatedMatchId(inserted.match_id);
-    setTargetMatchId(String(inserted.match_id));
-    setImportStatus(`Match created successfully (ID ${inserted.match_id}).`);
-    setIsSavingImport(false);
-  }
-
-  function getSelectedMatchId(): number | null {
-    const parsed = Number(targetMatchId);
-    if (!Number.isInteger(parsed) || parsed <= 0) return null;
-    return parsed;
-  }
-
-  async function handleSaveSets() {
-    if (!isAdmin) {
-      setSetsStatus("Only admin users can save sets.");
-      return;
-    }
-
-    const matchId = getSelectedMatchId();
-    if (!matchId) {
-      setSetsStatus("Select a valid Match ID first.");
-      return;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(setsPayloadText);
-    } catch {
-      setSetsStatus("Invalid JSON for sets payload.");
-      return;
-    }
-
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      setSetsStatus("Sets payload must be a non-empty JSON array.");
-      return;
-    }
-
-    let rows: Array<{
-      match_id: number;
-      set_number: number;
-      estonia_points: number | null;
-      opponent_points: number | null;
-    }>;
-    try {
-      rows = parsed.map((item, index) => {
-        const row = item as Record<string, unknown>;
-        const setNumber = Number(row.set_number);
-        const isUnknownSet = row.estonia_points == null && row.opponent_points == null;
-        const estoniaPoints = isUnknownSet ? null : Number(row.estonia_points);
-        const opponentPoints = isUnknownSet ? null : Number(row.opponent_points);
-
-        if (!Number.isInteger(setNumber) || setNumber <= 0) {
-          throw new Error(`Row ${index + 1}: set_number must be a positive integer.`);
-        }
-        if (
-          !isUnknownSet &&
-          (!Number.isFinite(estoniaPoints) ||
-            (estoniaPoints as number) < 0 ||
-            !Number.isFinite(opponentPoints) ||
-            (opponentPoints as number) < 0)
-        ) {
-          throw new Error(
-            `Row ${index + 1}: estonia_points and opponent_points must be non-negative numbers, or both null for an unknown set.`,
-          );
-        }
-
-        return {
-          match_id: matchId,
-          set_number: setNumber,
-          estonia_points: estoniaPoints,
-          opponent_points: opponentPoints,
-        };
-      });
-    } catch (error) {
-      setSetsStatus(error instanceof Error ? error.message : "Invalid set rows.");
-      return;
-    }
-
-    setIsSavingSets(true);
-    setSetsStatus("");
-
-    const { error: insertError } = await supabase.from("match_sets").insert(rows);
-    if (insertError) {
-      setSetsStatus(insertError.message);
-      setIsSavingSets(false);
-      return;
-    }
-
-    const { data: matchRow, error: matchError } = await supabase
-      .from("matches")
-      .select("estonia_sets, opponent_sets")
-      .eq("match_id", matchId)
-      .single();
-
-    if (!matchError && matchRow) {
-      const officialSetCount = (matchRow.estonia_sets ?? 0) + (matchRow.opponent_sets ?? 0);
-      const { data: allSets } = await supabase
-        .from("match_sets")
-        .select("set_number")
-        .eq("match_id", matchId);
-
-      const additionalCount = (allSets ?? []).filter(
-        (setRow) => setRow.set_number > officialSetCount,
-      ).length;
-      await supabase
-        .from("matches")
-        .update({
-          has_additional_sets: additionalCount > 0,
-          additional_sets_count: additionalCount,
-        })
-        .eq("match_id", matchId);
-    }
-
-    setSetsStatus(`Saved ${rows.length} set row(s) for match ${matchId}.`);
-    setIsSavingSets(false);
-  }
-
-  async function handleSaveAppearances() {
-    if (!isAdmin) {
-      setAppearancesStatus("Only admin users can save appearances.");
-      return;
-    }
-
-    const matchId = getSelectedMatchId();
-    if (!matchId) {
-      setAppearancesStatus("Select a valid Match ID first.");
-      return;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(appearancesPayloadText);
-    } catch {
-      setAppearancesStatus("Invalid JSON for appearances payload.");
-      return;
-    }
-
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      setAppearancesStatus("Appearances payload must be a non-empty JSON array.");
-      return;
-    }
-
-    let rows: Array<{
-      match_id: number;
-      player_id: number;
-      on_the_bench_all: boolean;
-      captain: boolean;
-      player_position_in_match: string | null;
-      shirt_number: number | null;
-    }>;
-    try {
-      rows = parsed.map((item, index) => {
-        const row = item as Record<string, unknown>;
-        const playerId = Number(row.player_id);
-        if (!Number.isInteger(playerId) || playerId <= 0) {
-          throw new Error(`Row ${index + 1}: player_id must be a positive integer.`);
-        }
-
-        return {
-          match_id: matchId,
-          player_id: playerId,
-          on_the_bench_all: row.on_the_bench === true,
-          captain: row.captain === true,
-          player_position_in_match:
-            typeof row.player_position_in_match === "string" && row.player_position_in_match.trim()
-              ? row.player_position_in_match.trim()
-              : null,
-          shirt_number: toNullableNumber(row.shirt_number),
-        };
-      });
-    } catch (error) {
-      setAppearancesStatus(error instanceof Error ? error.message : "Invalid appearance rows.");
-      return;
-    }
-
-    setIsSavingAppearances(true);
-    setAppearancesStatus("");
-
-    const { error } = await supabase.from("appearances").insert(rows);
-    if (error) {
-      setAppearancesStatus(error.message);
-      setIsSavingAppearances(false);
-      return;
-    }
-
-    setAppearancesStatus(`Saved ${rows.length} appearance row(s) for match ${matchId}.`);
-    setIsSavingAppearances(false);
-  }
-
-  async function handleSaveStats() {
-    if (!isAdmin) {
-      setStatsStatus("Only admin users can save player stats.");
-      return;
-    }
-
-    const matchId = getSelectedMatchId();
-    if (!matchId) {
-      setStatsStatus("Select a valid Match ID first.");
-      return;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(statsPayloadText);
-    } catch {
-      setStatsStatus("Invalid JSON for stats payload.");
-      return;
-    }
-
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      setStatsStatus("Stats payload must be a non-empty JSON array.");
-      return;
-    }
-
-    setIsSavingStats(true);
-    setStatsStatus("");
-
-    const { data: appearances, error: appearancesError } = await supabase
-      .from("appearances")
-      .select("appearance_id, player_id")
-      .eq("match_id", matchId);
-
-    if (appearancesError) {
-      setStatsStatus(appearancesError.message);
-      setIsSavingStats(false);
-      return;
-    }
-
-    const appearanceByPlayer = new Map<number, number>();
-    for (const appearance of appearances ?? []) {
-      appearanceByPlayer.set(appearance.player_id, appearance.appearance_id);
-    }
-
-    let rows: Array<Record<string, number | string | null>>;
-    try {
-      rows = parsed.map((item, index) => {
-        const row = item as Record<string, unknown>;
-        const explicitAppearanceId = toNullableNumber(row.appearance_id);
-        const playerId = toNullableNumber(row.player_id);
-
-        let appearanceId = explicitAppearanceId;
-        if (appearanceId == null && playerId != null) {
-          appearanceId = appearanceByPlayer.get(playerId) ?? null;
-        }
-
-        if (appearanceId == null) {
-          throw new Error(
-            `Row ${index + 1}: appearance_id missing and player_id could not be mapped to an appearance for match ${matchId}.`,
-          );
-        }
-
-        const statsVersion = row.stats_version === "ALL" ? "ALL" : "AM";
-
-        return {
-          appearance_id: appearanceId,
-          stats_version: statsVersion as "ALL" | "AM",
-          points: toNullableNumber(row.points),
-          plus_minus: toNullableNumber(row.plus_minus),
-          break_points: toNullableNumber(row.break_points),
-          serve_total: toNullableNumber(row.serve_total),
-          serve_aces: toNullableNumber(row.serve_aces),
-          serve_errors: toNullableNumber(row.serve_errors),
-          reception_total: toNullableNumber(row.reception_total),
-          reception_errors: toNullableNumber(row.reception_errors),
-          reception_positive_pct: toNullableNumber(row.reception_positive_pct),
-          reception_excellent_pct: toNullableNumber(row.reception_excellent_pct),
-          attack_total: toNullableNumber(row.attack_total),
-          attack_kills: toNullableNumber(row.attack_kills),
-          attack_errors: toNullableNumber(row.attack_errors),
-          attack_blocked: toNullableNumber(row.attack_blocked),
-          attack_kill_pct: toNullableNumber(row.attack_kill_pct),
-          attack_efficiency: toNullableNumber(row.attack_efficiency),
-          block_points: toNullableNumber(row.block_points),
-        };
-      });
-    } catch (error) {
-      setStatsStatus(error instanceof Error ? error.message : "Invalid stats rows.");
-      setIsSavingStats(false);
-      return;
-    }
-
-    const { error } = await supabase.from("player_match_stats").insert(rows as never);
-    if (error) {
-      setStatsStatus(error.message);
-      setIsSavingStats(false);
-      return;
-    }
-
-    setStatsStatus(`Saved ${rows.length} player stat row(s) for match ${matchId}.`);
-    setIsSavingStats(false);
-  }
-
-  function showPreviousLeader() {
-    if (!canManuallyCycleLeaders) return;
-    setActiveLeaderIndex(
-      (current) => (current - 1 + rotatingLeaders.length) % rotatingLeaders.length,
-    );
-  }
-
-  function showNextLeader() {
-    if (!canManuallyCycleLeaders) return;
-    setActiveLeaderIndex((current) => (current + 1) % rotatingLeaders.length);
-  }
+  const blocks = {
+    title: (
+      <div className="min-w-0">
+        <h1 className="font-display text-4xl uppercase leading-tight sm:text-5xl">
+          {t("home.title")}{" "}
+          <span className="text-[#2563EB]">{t("home.titleAccent")}</span>
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base">{t("home.heroSubtitle")}</p>
+      </div>
+    ),
+    counter: (
+      <section className="w-full rounded-xl border border-white/25 bg-white/5 p-4 shadow-sm backdrop-blur-[2px] sm:p-5 lg:w-[30rem] lg:shrink-0">
+        <div className="grid grid-cols-2 gap-2">
+          {([
+            ["official", t("matches.officialMatches")],
+            ["competitive", t("matches.competitiveMatches")],
+            ["nonCompetitive", t("matches.nonOfficialMatches")],
+            ["all", t("matches.allMatches")],
+          ] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={coverageMatchType === value}
+              onClick={() => setCoverageMatchType(value)}
+              className={`min-h-10 rounded-lg border px-2 py-1.5 text-[10px] font-semibold uppercase leading-tight transition-colors ${coverageMatchType === value
+                ? "border-white bg-white text-slate-900"
+                : "border-white/30 text-white/80 hover:border-white hover:text-white"
+                }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex justify-center border-b border-white/25 pb-3">
+          <span className="font-display text-4xl text-white">
+            {fmt(coverageCounts.totalMatches)}
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-3">
+          {([
+            ["fullStatistics", coverageCounts.fullStatistics, "text-emerald-300"],
+            ["partialStatistics", coverageCounts.partialStatistics, "text-amber-300"],
+            ["withoutStatistics", coverageCounts.withoutStatistics, "text-white/70"],
+          ] as const).map(([labelKey, count, color]) => (
+            <div key={labelKey} className="flex min-w-0 flex-col items-center text-center">
+              <div className={`font-display text-2xl ${color}`}>{fmt(count)}</div>
+              <div className="text-[9px] font-medium uppercase leading-tight text-white/65 sm:text-[10px]">
+                <span className="block">
+                  {labelKey === "withoutStatistics"
+                    ? t("home.matchesWithout")
+                    : t("home.matchesWith")}
+                </span>
+                <span className="block">
+                  {labelKey === "withoutStatistics"
+                    ? t("home.withoutStatistics")
+                    : t(`home.${labelKey}`)}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    ),
+    recent: (
+      <section>
+        <h2 className="mb-4 font-display text-2xl uppercase text-center text-white">{t("home.recentMatches")}</h2>
+        <div className="space-y-4">
+          {recentMatches.length === 0 ? (
+            <EmptyMatches />
+          ) : (
+            recentMatches.map((m) => <MatchRow key={m.match_id} match={m} />)
+          )}
+        </div>
+      </section>
+    ),
+    rotating: (
+      <div className="space-y-4">
+        <LeaderPanel title={t("home.allTimeRecords")} leaders={allTimeLeaders} />
+        <LeaderPanel title={t("home.matchRecords")} leaders={matchLeaders} />
+      </div>
+    ),
+  };
 
   return (
-    <div className="text-slate-900">
+    <div className="min-h-screen text-slate-900" style={HOME_HERO_BACKGROUND}>
+      <section className="relative overflow-hidden text-white">
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8 lg:flex-row lg:items-stretch lg:justify-between">
+          <div className="min-w-0 p-5 lg:flex-1">{blocks.title}</div>
+          <div className="w-full lg:w-[30rem] lg:shrink-0">{blocks.counter}</div>
+        </div>
+      </section>
+
       {/* Main */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-5">
         {isAdmin && (
           <>
             <section
@@ -1037,407 +704,106 @@ function HomePage() {
               )}
             </section>
 
-            <section
-              id="admin-import"
-              className="mb-6 rounded-2xl border border-estonia-blue/30 bg-white p-4 shadow-sm sm:p-6"
-            >
-              <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.2em] text-estonia-blue">
-                Admin Import
-              </div>
-              <h2 className="font-display text-2xl uppercase italic text-slate-900">Add New Match</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Create a match first, then use the selected Match ID to import sets, appearances, and
-                player stats.
-              </p>
-
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <input
-                  type="date"
-                  value={importDraft.matchDate}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, matchDate: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-                <input
-                  type="text"
-                  placeholder="Opponent (ET)"
-                  value={importDraft.opponent}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, opponent: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-                <input
-                  type="text"
-                  placeholder="Opponent (EN)"
-                  value={importDraft.opponentEn}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, opponentEn: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-                <input
-                  type="text"
-                  placeholder="Competition (ET)"
-                  value={importDraft.competition}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, competition: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-                <input
-                  type="text"
-                  placeholder="Competition (EN)"
-                  value={importDraft.competitionEn}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, competitionEn: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-                <input
-                  type="text"
-                  placeholder="City (ET)"
-                  value={importDraft.city}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, city: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-                <input
-                  type="text"
-                  placeholder="City (EN)"
-                  value={importDraft.cityEn}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, cityEn: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="Estonia sets"
-                  value={importDraft.estoniaSets}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, estoniaSets: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="Opponent sets"
-                  value={importDraft.opponentSets}
-                  onChange={(event) =>
-                    setImportDraft((current) => ({ ...current, opponentSets: event.target.value }))
-                  }
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                />
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-3">
-                <label className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={importDraft.am}
-                    onChange={() =>
-                      setImportDraft((current) => ({ ...current, am: true, vm: false, mam: false }))
-                    }
-                  />
-                  AM
-                </label>
-                <label className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={importDraft.vm}
-                    onChange={() =>
-                      setImportDraft((current) => ({ ...current, am: false, vm: true, mam: false }))
-                    }
-                  />
-                  VM
-                </label>
-                <label className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={importDraft.mam}
-                    onChange={() =>
-                      setImportDraft((current) => ({ ...current, am: false, vm: false, mam: true }))
-                    }
-                  />
-                  MAM
-                </label>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSaveMatch}
-                disabled={isSavingImport}
-                className="mt-5 h-10 rounded-md bg-estonia-blue px-4 text-sm font-semibold text-white transition hover:bg-estonia-blue/90"
-              >
-                {isSavingImport ? "Saving..." : "Save match"}
-              </button>
-
-              {importStatus && <p className="mt-3 text-sm text-slate-600">{importStatus}</p>}
-
-              {createdMatchId != null && (
-                <a
-                  href={`/match/${createdMatchId}`}
-                  className="mt-2 inline-block text-sm font-semibold text-estonia-blue underline-offset-2 hover:underline"
-                >
-                  Open match statistics
-                </a>
-              )}
-
-              <div className="mt-6 border-t border-slate-200 pt-5">
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                  Next steps
-                </div>
-                <div className="mt-3 grid gap-3 sm:max-w-xs">
-                  <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Target Match ID
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={targetMatchId}
-                    onChange={(event) => setTargetMatchId(event.target.value)}
-                    placeholder="e.g. 123"
-                    className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-estonia-blue"
-                  />
-                </div>
-
-                <div className="mt-5 grid gap-5 lg:grid-cols-3">
-                  <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-slate-800">
-                      Step 2: Match sets
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      JSON array with set_number, estonia_points, opponent_points. Use null for both points when a set's score is unknown.
-                    </p>
-                    <textarea
-                      value={setsPayloadText}
-                      onChange={(event) => setSetsPayloadText(event.target.value)}
-                      rows={9}
-                      className="mt-2 w-full rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-900 outline-none focus:border-estonia-blue"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSaveSets}
-                      disabled={isSavingSets}
-                      className="mt-3 h-9 rounded-md bg-estonia-dark px-3 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-estonia-blue disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isSavingSets ? "Saving..." : "Save sets"}
-                    </button>
-                    {setsStatus && <p className="mt-2 text-xs text-slate-600">{setsStatus}</p>}
-                  </section>
-
-                  <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-slate-800">
-                      Step 3: Appearances
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      JSON array with player_id and appearance fields.
-                    </p>
-                    <textarea
-                      value={appearancesPayloadText}
-                      onChange={(event) => setAppearancesPayloadText(event.target.value)}
-                      rows={9}
-                      className="mt-2 w-full rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-900 outline-none focus:border-estonia-blue"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSaveAppearances}
-                      disabled={isSavingAppearances}
-                      className="mt-3 h-9 rounded-md bg-estonia-dark px-3 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-estonia-blue disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isSavingAppearances ? "Saving..." : "Save appearances"}
-                    </button>
-                    {appearancesStatus && (
-                      <p className="mt-2 text-xs text-slate-600">{appearancesStatus}</p>
-                    )}
-                  </section>
-
-                  <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-slate-800">
-                      Step 4: Player stats
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      JSON array with stats fields and either appearance_id or player_id.
-                    </p>
-                    <textarea
-                      value={statsPayloadText}
-                      onChange={(event) => setStatsPayloadText(event.target.value)}
-                      rows={9}
-                      className="mt-2 w-full rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-900 outline-none focus:border-estonia-blue"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSaveStats}
-                      disabled={isSavingStats}
-                      className="mt-3 h-9 rounded-md bg-estonia-dark px-3 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-estonia-blue disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isSavingStats ? "Saving..." : "Save stats"}
-                    </button>
-                    {statsStatus && <p className="mt-2 text-xs text-slate-600">{statsStatus}</p>}
-                  </section>
-                </div>
-              </div>
-            </section>
           </>
         )
         }
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
-          {/* Recent Matches */}
-          <div className="order-2 space-y-6 lg:order-none">
-
-            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-center justify-center border-b border-slate-100 px-4 py-2 sm:px-6 sm:py-4">
-                <h2 className="font-display text-2xl uppercase text-center">{t("home.recentMatches")}</h2>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {data.recentMatches.length === 0 ? (
-                  <EmptyMatches />
-                ) : (
-                  data.recentMatches.map((m) => <MatchRow key={m.match_id} match={m} />)
-                )}
-              </div>
-            </section>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_30rem] lg:gap-5">
+          <div className="order-2 min-w-0 rounded-xl border border-white/25 p-4 sm:p-5 lg:order-none">
+            {blocks.recent}
           </div>
-
-          {/* Sidebar */}
-          <aside className="order-1 space-y-8 lg:order-none">
-            <section className="rounded-xl bg-estonia-dark p-4 text-white shadow-sm sm:p-5">
-              <div className="grid grid-cols-4 gap-1 rounded-md border border-white/15 p-1">
-                {([
-                  ["official", t("matches.officialMatches")],
-                  ["competitive", t("matches.competitiveMatches")],
-                  ["nonCompetitive", t("matches.nonOfficialMatches")],
-                  ["all", t("matches.allMatches")],
-                ] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={coverageMatchType === value}
-                    onClick={() => setCoverageMatchType(value)}
-                    className={`min-h-11 rounded px-1 text-[9px] font-semibold uppercase leading-tight transition-colors sm:px-2 sm:text-[10px] ${coverageMatchType === value
-                      ? "bg-white text-slate-900"
-                      : "text-white/70 hover:bg-white/10 hover:text-white"
-                      }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-3 flex justify-center border-b border-white/15 pb-3">
-                <span className="font-display text-4xl text-white">
-                  {fmt(coverageCounts.totalMatches)}
-                </span>
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-3">
-                {([
-                  ["fullStatistics", coverageCounts.fullStatistics, "text-emerald-300"],
-                  ["partialStatistics", coverageCounts.partialStatistics, "text-amber-300"],
-                  ["withoutStatistics", coverageCounts.withoutStatistics, "text-white/70"],
-                ] as const).map(([labelKey, count, color]) => (
-                  <div key={labelKey} className="flex min-w-0 flex-col items-center text-center">
-                    <div className={`font-display text-2xl ${color}`}>{fmt(count)}</div>
-                    <div className="text-[9px] font-medium uppercase leading-tight text-white/65 sm:text-[10px]">
-                      <span className="block">
-                        {labelKey === "withoutStatistics"
-                          ? t("home.matchesWithout")
-                          : t("home.matchesWith")}
-                      </span>
-                      <span className="block">
-                        {labelKey === "withoutStatistics"
-                          ? t("home.withoutStatistics")
-                          : t(`home.${labelKey}`)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              {activeLeader ? (
-                <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                  <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={showPreviousLeader}
-                      disabled={!canManuallyCycleLeaders}
-                      aria-label="Previous metric"
-                      className="h-8 w-8 rounded-full border border-slate-300 bg-white text-sm font-bold text-slate-600 transition hover:border-estonia-blue hover:text-estonia-blue disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      &lt;
-                    </button>
-                    <div className="px-2 text-center text-sm font-bold uppercase text-estonia-dark sm:text-base">
-                      {stripTrailingPeriod(activeLeader.title)}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={showNextLeader}
-                      disabled={!canManuallyCycleLeaders}
-                      aria-label="Next metric"
-                      className="h-8 w-8 rounded-full border border-slate-300 bg-white text-sm font-bold text-slate-600 transition hover:border-estonia-blue hover:text-estonia-blue disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      &gt;
-                    </button>
-                  </div>
-                  <div className="px-4 py-5 sm:px-5">
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="min-w-0">
-                        <h3 className="break-words text-base font-bold uppercase leading-tight text-slate-900 sm:text-lg">
-                          {activeLeader.row.name}
-                        </h3>
-                        {activeLeader.kind === "totalTop" && activeLeader.row.position && (
-                          <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                            {activeLeader.row.position}
-                          </p>
-                        )}
-                      </div>
-                      <div className="shrink-0 font-display text-4xl leading-none text-estonia-dark sm:text-5xl">
-                        {formatLeaderValue(activeLeader.value, activeLeader.isPercent)}
-                      </div>
-                    </div>
-
-                    {activeLeader.kind === "gameHigh" && (
-                      <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-200 pt-3 text-[10px] uppercase tracking-[0.12em]">
-                        <div className="min-w-0">
-                          <p className="text-slate-400">{t("matches.opponent")}</p>
-                          <a
-                            href={activeLeader.matchHref}
-                            className="mt-0.5 block truncate font-semibold text-slate-700 hover:text-estonia-blue"
-                          >
-                            {activeLeader.opponent}
-                          </a>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-slate-400">{t("matches.date")}</p>
-                          <p className="mt-0.5 font-semibold text-slate-700">
-                            {activeLeader.matchDate}
-                          </p>
-                        </div>
-                        <div className="col-span-2 min-w-0">
-                          <p className="text-slate-400">{t("matches.competition")}</p>
-                          <p className="mt-0.5 truncate font-semibold text-slate-700">
-                            {activeLeader.competition}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-slate-400">{t("home.noTopStatData")}</p>
-              )}
-            </section>
-
-          </aside>
+          <aside className="order-1 min-w-0 lg:order-none">{blocks.rotating}</aside>
         </div>
       </main>
     </div>
+  );
+}
+
+function LeaderPanel({ title, leaders }: { title: string; leaders: RotatingLeaderCard[] }) {
+  const { t } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const count = leaders.length;
+
+  useEffect(() => {
+    if (count < 2) return;
+    const id = window.setInterval(() => setIndex((current) => (current + 1) % count), 10000);
+    return () => window.clearInterval(id);
+  }, [count]);
+
+  const active = count > 0 ? leaders[index % count] : null;
+
+  function step(delta: number) {
+    setIndex((current) => (current + delta + count) % count);
+  }
+
+  return (
+    <section className="flex flex-col rounded-xl border border-white/25 bg-white/5 p-4 shadow-sm backdrop-blur-[2px] sm:p-5">
+      <div className="grid grid-cols-[1.5rem_1fr_1.5rem] items-center gap-2">
+        {count > 1 ? (
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            aria-label="Previous metric"
+            className="h-6 w-6 rounded-full border border-white/30 text-xs text-white/80 transition hover:border-white hover:text-white"
+          >
+            &lt;
+          </button>
+        ) : <span />}
+        <h3 className="text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-white/60">{title}</h3>
+        {count > 1 ? (
+          <button
+            type="button"
+            onClick={() => step(1)}
+            aria-label="Next metric"
+            className="h-6 w-6 rounded-full border border-white/30 text-xs text-white/80 transition hover:border-white hover:text-white"
+          >
+            &gt;
+          </button>
+        ) : <span />}
+      </div>
+
+      {active ? (
+        <>
+          <p className="mt-3 text-center text-xs font-bold uppercase tracking-wide text-sky-200">
+            {stripTrailingPeriod(active.title)}
+          </p>
+          <div className="mt-2 flex flex-1 items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h4 className="break-words text-2xl font-bold uppercase leading-tight text-white">
+                {active.row.name}
+              </h4>
+            </div>
+            <div className="shrink-0 font-display text-5xl leading-none text-white">
+              {formatLeaderValue(active.value, active.isPercent)}
+            </div>
+          </div>
+
+          {active.kind === "gameHigh" && (
+            <div className="mt-3 grid grid-cols-3 gap-3 border-t border-white/15 pt-3 text-[10px] uppercase tracking-[0.12em]">
+              <div className="min-w-0">
+                <p className="text-white/50">{t("matches.opponent")}</p>
+                <a
+                  href={active.matchHref}
+                  className="mt-0.5 block truncate font-semibold text-white hover:text-sky-200"
+                >
+                  {active.opponent}
+                </a>
+              </div>
+              <div className="min-w-0 text-center">
+                <p className="text-white/50">{t("matches.competition")}</p>
+                <p className="mt-0.5 truncate font-semibold text-white">{active.competition}</p>
+              </div>
+              <div className="min-w-0 text-right">
+                <p className="text-white/50">{t("matches.date")}</p>
+                <p className="mt-0.5 truncate font-semibold text-white">{active.matchDate}</p>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="mt-3 text-sm text-white/60">{t("home.noTopStatData")}</p>
+      )}
+    </section>
   );
 }
 
@@ -1450,12 +816,7 @@ function MatchRow({ match }: { match: RecentMatch }) {
   const competition =
     currentLanguage === "et" ? match.competition : (match.competition_en ?? match.competition);
   const city = currentLanguage === "et" ? match.city : (match.city_en ?? match.city);
-  const typeStyles: Record<string, string> = {
-    VM: "bg-green-100 text-green-700",
-    AM: "bg-slate-100 text-slate-600",
-    MAM: "bg-amber-100 text-amber-700",
-    "—": "bg-slate-100 text-slate-500",
-  };
+  const typeBadgeClass = "bg-white/10 text-white/80 ring-1 ring-white/20";
   const typeLabels: Record<string, string> = {
     VM: t("home.tagCompetitive"),
     AM: t("matches.official_match"),
@@ -1465,63 +826,78 @@ function MatchRow({ match }: { match: RecentMatch }) {
   const officialSets = match.match_sets
     .filter((s) => s.set_number <= match.estonia_sets + match.opponent_sets)
     .sort((a, b) => a.set_number - b.set_number);
-  const officialSetScores = officialSets.map(formatSetScore).join(" · ");
-  const additionalSets = match.match_sets
-    .filter((s) => s.set_number > match.estonia_sets + match.opponent_sets)
-    .sort((a, b) => a.set_number - b.set_number);
-  const additionalSetScores = additionalSets.map(formatSetScore).join(" · ");
-  const additionalSetCount = additionalSets.length;
-  const additionalSetsLabel =
-    currentLanguage === "et"
-      ? t("matches.additional_set", { count: additionalSetCount })
-      : `${additionalSetCount} Additional Set${additionalSetCount === 1 ? "" : "s"}`;
+  const additionalSets = match.has_additional_sets
+    ? match.match_sets
+        .filter((s) => s.set_number > match.estonia_sets + match.opponent_sets)
+        .sort((a, b) => a.set_number - b.set_number)
+    : [];
   const matchType = match.vm ? "VM" : match.am ? "AM" : match.mam ? "MAM" : "—";
   const scoreTarget =
     matchType === "MAM" ? `/match/${match.match_id}/all` : `/match/${match.match_id}`;
   return (
-    <div className="p-3 transition-colors hover:bg-slate-50 sm:px-6 sm:py-4">
-      <div className="mb-2 flex flex-col gap-2 sm:mb-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <div className="text-xs font-bold uppercase text-slate-400">
-            {competition ?? "—"} •{" "}
-            {new Date(match.match_date).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-            {city ? ` • ${city}` : ""}
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold sm:text-lg">
-            {t("common.estonia")}
-            <a
-              href={scoreTarget}
-              className={`${won ? "text-estonia-blue" : "text-red-700"} underline-offset-2 hover:underline`}
-            >
-              {match.estonia_sets} – {match.opponent_sets}
-            </a>
-            <span className="uppercase break-words">{opponent}</span>
-          </div>
+    <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04] text-white transition hover:bg-white/[0.07]">
+      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pb-4 pt-5 sm:gap-6 sm:px-8 sm:pb-5 sm:pt-6">
+        <div className="flex min-w-0 flex-col items-center text-center">
+          <div className="text-4xl leading-none drop-shadow-lg sm:text-6xl">{getCountryFlag("Estonia")}</div>
+          <p className="mt-2 text-xs font-bold uppercase tracking-wide sm:text-base">{t("common.estonia")}</p>
         </div>
-        <span
-          className={`inline-flex w-fit shrink-0 rounded px-2.5 py-1 text-[11px] font-bold ${typeStyles[matchType]}`}
-        >
+
+        <div className="flex flex-col items-center text-center">
+          {competition && (
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-sky-200 sm:text-xs">
+              {competition}
+            </p>
+          )}
+          <a
+            href={scoreTarget}
+            className={`font-display mt-0.5 text-4xl leading-none underline-offset-4 hover:underline sm:text-6xl ${won ? "text-white" : "text-red-300"}`}
+          >
+            {match.estonia_sets}–{match.opponent_sets}
+          </a>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+            {officialSets.map((set) => (
+              <span
+                key={set.set_number}
+                className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-white sm:text-xs"
+              >
+                {formatSetScore(set)}
+              </span>
+            ))}
+          </div>
+          {additionalSets.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
+              {additionalSets.map((set) => (
+                <span
+                  key={set.set_number}
+                  className="rounded-md border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 font-mono text-[11px] text-amber-200 sm:text-xs"
+                >
+                  {formatSetScore(set)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-col items-center text-center">
+          <div className="text-4xl leading-none drop-shadow-lg sm:text-6xl">
+            {getCountryFlag(match.opponent_en ?? match.opponent)}
+          </div>
+          <p className="mt-2 w-full truncate text-xs font-bold uppercase tracking-wide sm:text-base">{opponent}</p>
+        </div>
+      </div>
+
+      <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-white/10 bg-black/20 px-4 py-2.5 text-xs text-slate-200 sm:px-8">
+        <span className="min-w-0 truncate">
+          {new Date(match.match_date).toLocaleDateString(currentLanguage === "et" ? "et-EE" : "en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}
+          {city ? ` • ${city}` : ""}
+        </span>
+        <span className={`inline-flex shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${typeBadgeClass}`}>
           {typeLabels[matchType]}
         </span>
-      </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-500">
-        {officialSetScores && (
-          <span className="text-base font-semibold text-slate-800">{officialSetScores}</span>
-        )}
-        {match.has_additional_sets && additionalSetCount > 0 && (
-          <div className="flex flex-col border-l border-slate-200 pl-3">
-            <span className="text-base font-semibold text-slate-700">
-              <span className="mr-2 text-[11px] font-bold uppercase tracking-[0.08em] text-estonia-blue">
-                {additionalSetsLabel}:
-              </span>
-              {additionalSetScores}
-            </span>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -1529,9 +905,9 @@ function MatchRow({ match }: { match: RecentMatch }) {
 
 function EmptyMatches() {
   return (
-    <div className="p-12 text-center">
-      <p className="font-display text-xl uppercase italic text-slate-400">Archive empty</p>
-      <p className="mt-2 text-sm text-slate-500">
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-12 text-center">
+      <p className="font-display text-xl uppercase italic text-white/60">Archive empty</p>
+      <p className="mt-2 text-sm text-white/70">
         No matches have been imported yet. Once match data is added to the database, recent results
         will appear here automatically.
       </p>

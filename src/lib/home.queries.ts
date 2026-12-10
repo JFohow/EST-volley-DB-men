@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getMatchStatsCoverage, type MatchStatsCoverage } from "@/lib/match-stats-coverage";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
@@ -25,13 +25,26 @@ export type RecentMatch = {
   }[];
 };
 
+export type WinRate = {
+  wins: number;
+  losses: number;
+  total: number;
+  percent: number | null;
+};
+
+export type MatchFilter = "official" | "competition" | "unofficial" | "all";
+
 export type HomeSummary = {
   totalMatches: number;
   officialMatches: number;
   totalPlayers: number;
+  totalCoaches: number;
   totalAppearances: number;
   totalSets: number;
-  recentMatches: RecentMatch[];
+  winRates: {
+    all: WinRate;
+    official: WinRate;
+  };
   topAppearance: {
     first_name: string;
     last_name: string;
@@ -59,6 +72,8 @@ type MatchFlagRow = {
   am: boolean | null;
   vm: boolean | null;
   mam: boolean | null;
+  estonia_sets: number;
+  opponent_sets: number;
   match_unavailable_stats: MatchUnavailableStatRow | MatchUnavailableStatRow[] | null;
 };
 
@@ -69,7 +84,9 @@ async function fetchAllMatchFlags() {
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("matches")
-      .select("match_id, am, vm, mam, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)")
+      .select(
+        "match_id, am, vm, mam, estonia_sets, opponent_sets, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)",
+      )
       .order("match_id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
@@ -85,7 +102,8 @@ async function fetchAllAppearances() {
     player_id: number;
     sets_played_all: number | null;
     match_id: number;
-    player_match_stats: Record<string, number | string | null>[] | Record<string, number | string | null> | null;
+    player_match_stats:
+      Record<string, number | string | null>[] | Record<string, number | string | null> | null;
   }[] = [];
   let lastId = 0;
   while (true) {
@@ -107,27 +125,39 @@ async function fetchAllAppearances() {
   return rows;
 }
 
+function getWinRate(matches: MatchFlagRow[]): WinRate {
+  const wins = matches.filter((match) => match.estonia_sets > match.opponent_sets).length;
+  const losses = matches.filter((match) => match.estonia_sets < match.opponent_sets).length;
+  const total = matches.length;
+  return {
+    wins,
+    losses,
+    total,
+    percent: total > 0 ? Math.round((wins / total) * 1000) / 10 : null,
+  };
+}
+
 async function fetchHomeSummary(): Promise<HomeSummary> {
   const matchList = await fetchAllMatchFlags();
   const totalMatches = matchList.length;
-  const officialMatches = matchList.filter((match) => match.am === true).length;
+  const officialMatchList = matchList.filter((match) => match.am === true);
+  const officialMatches = officialMatchList.length;
 
-  const [playersCount, allApps, sets, recent] = await Promise.all([
+  const [playersCount, coachesCount, allApps, sets] = await Promise.all([
     supabase.from("players").select("*", { count: "exact", head: true }),
+    supabase.from("coaches").select("*", { count: "exact", head: true }),
     fetchAllAppearances(),
     supabase.from("match_sets").select("match_set_id", { count: "exact", head: true }),
-    supabase
-      .from("matches")
-      .select(
-        "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, additional_sets_count, match_sets(set_number, estonia_points, opponent_points)",
-      )
-      .order("match_date", { ascending: false })
-      .limit(5),
   ]);
 
   const totalPlayers = playersCount.count ?? 0;
+  const totalCoaches = coachesCount.count ?? 0;
   const totalAppearances = allApps.length;
   const totalSets = sets.count ?? 0;
+  const winRates = {
+    all: getWinRate(matchList),
+    official: getWinRate(officialMatchList),
+  };
 
   const appearancesByMatch = new Map<number, typeof allApps>();
   for (const appearance of allApps) {
@@ -152,7 +182,10 @@ async function fetchHomeSummary(): Promise<HomeSummary> {
       const coverage = coverageByMatch.get(match.match_id) ?? "none";
       if (coverage === "none" || coverage === "playersOnly") {
         counts.withoutStatistics += 1;
-      } else if (coverage === "partial" || getUnavailableStatSet(match.match_unavailable_stats).size > 0) {
+      } else if (
+        coverage === "partial" ||
+        getUnavailableStatSet(match.match_unavailable_stats).size > 0
+      ) {
         counts.partialStatistics += 1;
       } else {
         counts.fullStatistics += 1;
@@ -195,9 +228,10 @@ async function fetchHomeSummary(): Promise<HomeSummary> {
     totalMatches,
     officialMatches,
     totalPlayers,
+    totalCoaches,
     totalAppearances,
     totalSets,
-    recentMatches: ((recent.data ?? []) as unknown) as RecentMatch[],
+    winRates,
     topAppearance,
     matchCoverage,
   };
@@ -207,4 +241,35 @@ export const homeSummaryOptions = () =>
   queryOptions({
     queryKey: ["home-summary"],
     queryFn: () => fetchHomeSummary(),
+  });
+
+const MATCH_FILTER_COLUMN: Record<Exclude<MatchFilter, "all">, "am" | "vm" | "mam"> = {
+  official: "am",
+  competition: "vm",
+  unofficial: "mam",
+};
+
+export async function fetchRecentMatches(filter: MatchFilter, limit = 6): Promise<RecentMatch[]> {
+  let query = supabase
+    .from("matches")
+    .select(
+      "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, additional_sets_count, match_sets(set_number, estonia_points, opponent_points)",
+    )
+    .order("match_date", { ascending: false })
+    .limit(limit);
+
+  if (filter !== "all") {
+    query = query.eq(MATCH_FILTER_COLUMN[filter], true);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as unknown as RecentMatch[];
+}
+
+export const recentMatchesOptions = (filter: MatchFilter) =>
+  queryOptions({
+    queryKey: ["home-recent-matches", filter],
+    queryFn: () => fetchRecentMatches(filter),
+    placeholderData: keepPreviousData,
   });
