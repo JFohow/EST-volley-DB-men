@@ -3,8 +3,12 @@ export type MatchStatsCoverage = "full" | "partial" | "playersOnly" | "none";
 type CoverageStatRow = Record<string, unknown>;
 
 type CoverageAppearance = {
+  appearance_id?: number;
   player_match_stats: CoverageStatRow | CoverageStatRow[] | null;
 };
+
+// Official stats only record a block point for this player, so no serve or attack totals exist.
+const coverageExemptAppearanceIds = new Set([2732]);
 
 const positionKeys = new Set([
   "set1_position",
@@ -16,6 +20,7 @@ const positionKeys = new Set([
 ]);
 
 const coreStatKeys = ["points", "serve_total", "reception_total", "attack_total"] as const;
+const liberoExemptKeys = ["points", "serve_total", "attack_total"] as const;
 
 function toRows(value: CoverageStatRow | CoverageStatRow[] | null): CoverageStatRow[] {
   if (Array.isArray(value)) return value.filter(Boolean);
@@ -45,10 +50,17 @@ export function getMatchStatsCoverage(appearances: CoverageAppearance[]): MatchS
       ),
     );
     const isCore = rows.some((row) => coreStatKeys.every((key) => typeof row[key] === "number"));
+    // Libero-style rows record only reception, so they don't block a full match.
+    const isLiberoStyle = rows.some((row) =>
+      liberoExemptKeys.every((key) => typeof row[key] !== "number"),
+    );
 
     if (hasValue) hasAnyStat = true;
     if (isCore) hasAnyCore = true;
-    if (hasPositions) {
+    const isExempt =
+      appearance.appearance_id !== undefined &&
+      coverageExemptAppearanceIds.has(appearance.appearance_id);
+    if (hasPositions && !isLiberoStyle && !isExempt) {
       positionedCount += 1;
       if (isCore) positionedCompleteCount += 1;
     }
