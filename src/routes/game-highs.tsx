@@ -875,8 +875,8 @@ function GameHighsPage() {
         "serveAces",
         "serveAcePct",
         "serveErrorsMost",
-        "serveErrorPct",
         "serveErrorsLeast",
+        "serveErrorPct",
         "errorsPerAce",
         "receptionTotal",
         "receptionErrors",
@@ -893,9 +893,9 @@ function GameHighsPage() {
         "receptionExcellentPct",
         "receptionEfficiencyPct",
         "attackTotal",
-        "attackErrorsCombined",
         "attackErrors",
         "attackBlocked",
+        "attackErrorsCombined",
         "attackKills",
         "attackKillPctBest",
         "attackKillPctWorst",
@@ -936,7 +936,7 @@ function GameHighsPage() {
       attackTotal: categoryLabel.attackTotal,
       attackErrorsCombined: categoryLabel.attackErrorsCombined,
       attackErrors: categoryLabel.attackErrors,
-      attackBlocked: isEstonian ? "Rünnakud blokki" : "Attacks Blocked",
+      attackBlocked: isEstonian ? "Rünnakuid blokki" : "Attacks Blocked",
       attackKills: categoryLabel.attackKills,
       attackKillPctBest: categoryLabel.attackKillPctBest,
       attackKillPctWorst: categoryLabel.attackKillPctWorst,
@@ -1526,20 +1526,20 @@ function GameHighsPage() {
     });
 
     const metrics = [
-      { key: "points", label: t("players.statsField.points"), direction: "desc" as const },
+      { key: "points", label: isEstonian ? "Punkte" : t("players.statsField.points"), direction: "desc" as const },
       {
         key: "oppErrors",
         label: isEstonian ? "Vastase vead" : "Opposition Errors",
         direction: "desc" as const,
       },
       {
-        key: "maxEstoniaSetPoints",
-        label: isEstonian ? "Punktid setis" : "Points in a set",
+        key: "breakPoints",
+        label: isEstonian ? "WP" : t("players.statsField.breakPoints"),
         direction: "desc" as const,
       },
       {
-        key: "breakPoints",
-        label: t("players.statsField.breakPoints"),
+        key: "maxEstoniaSetPoints",
+        label: isEstonian ? "Punkte geimis" : "Points in a set",
         direction: "desc" as const,
       },
       {
@@ -1554,28 +1554,33 @@ function GameHighsPage() {
       },
       {
         key: "blockPoints",
-        label: isEstonian ? "Blokid" : "Blocks",
+        label: isEstonian ? "Blokke" : "Blocks",
         direction: "desc" as const,
       },
       {
         key: "serveTotal",
-        label: isEstonian ? "Servid" : "Serves",
+        label: isEstonian ? "Serve" : "Serves",
         direction: "desc" as const,
       },
       {
         key: "serveAces",
-        label: isEstonian ? "Ässad" : "Aces",
+        label: isEstonian ? "Serviässasid" : "Aces",
         direction: "desc" as const,
       },
       {
         key: "serveAcePct",
-        label: isEstonian ? "Ässade %" : "Serve Ace %",
+        label: isEstonian ? "Serviässade %" : "Serve Ace %",
         direction: "desc" as const,
       },
       {
         key: "serveErrors",
-        label: isEstonian ? "Servivead" : "Serve Errors",
+        label: isEstonian ? "Servivigu (kõige rohkem)" : "Serve Errors",
         direction: "desc" as const,
+      },
+      {
+        key: "serveErrors",
+        label: isEstonian ? "Servivigu (kõige vähem)" : "Errors (least)",
+        direction: "asc" as const,
       },
       {
         key: "serveErrorPct",
@@ -1583,18 +1588,13 @@ function GameHighsPage() {
         direction: "desc" as const,
       },
       {
-        key: "serveErrors",
-        label: isEstonian ? "Servivead (vähim)" : "Errors (least)",
-        direction: "asc" as const,
-      },
-      {
         key: "errorsPerAce",
-        label: isEstonian ? "Vigu ässa kohta" : "Errors per Ace",
+        label: isEstonian ? "Servivigu ässa kohta" : "Errors per Ace",
         direction: "asc" as const,
       },
       {
         key: "receptionTotal",
-        label: isEstonian ? "Vastuvõtud" : "Receptions",
+        label: isEstonian ? "Vastuvõtte" : "Receptions",
         direction: "desc" as const,
       },
       {
@@ -1609,82 +1609,82 @@ function GameHighsPage() {
       },
       {
         key: "receptionErrorPct",
-        label: isEstonian ? "Vastuvõtuvigade %" : "Error %",
+        label: isEstonian ? "Vastuvõtuvea %" : "Error %",
         direction: "desc" as const,
       },
       {
         key: "receptionNegativeTotal",
-        label: isEstonian ? "Negatiivsed (enim)" : "Negative (most)",
+        label: isEstonian ? "Negatiivseid vv-e (kõige rohkem)" : "Negative (most)",
         direction: "desc" as const,
       },
       {
         key: "receptionNegativeTotal",
-        label: isEstonian ? "Negatiivsed (vähim)" : "Negative (least)",
+        label: isEstonian ? "Negatiivseid vv-e (kõige vähem)" : "Negative (least)",
         direction: "asc" as const,
       },
       {
         key: "receptionNegativePct",
-        label: isEstonian ? "Negatiivsed %" : "Negative %",
+        label: isEstonian ? "Negatiivse vv %" : "Negative %",
         direction: "desc" as const,
       },
       {
         key: "receptionPositiveTotal",
-        label: isEstonian ? "Positiivsed (enim)" : "Positive (most)",
+        label: isEstonian ? "Positiivseid vv-e (kõige rohkem)" : "Positive (most)",
         direction: "desc" as const,
       },
       {
         key: "receptionPositiveTotal",
-        label: isEstonian ? "Positiivsed (vähim)" : "Positive (least)",
+        label: isEstonian ? "Positiivseid vv-e (kõige vähem)" : "Positive (least)",
         direction: "asc" as const,
       },
       {
         key: "receptionPositivePct",
-        label: isEstonian ? "Positiivsed %" : "Positive %",
+        label: isEstonian ? "Positiivse vv %" : "Positive %",
         direction: "desc" as const,
       },
       {
         key: "receptionIdealTotal",
-        label: isEstonian ? "Ideaalsed (enim)" : "Excellent (most)",
+        label: isEstonian ? "Ideaalseid vv-e (kõige rohkem)" : "Excellent (most)",
         direction: "desc" as const,
       },
       {
         key: "receptionIdealTotal",
-        label: isEstonian ? "Ideaalsed (vähim)" : "Excellent (least)",
+        label: isEstonian ? "Ideaalseid vv-e (kõige vähem)" : "Excellent (least)",
         direction: "asc" as const,
       },
       {
         key: "receptionExcellentPct",
-        label: isEstonian ? "Ideaalsed %" : "Excellent %",
+        label: isEstonian ? "Ideaalse vv %" : "Excellent %",
         direction: "desc" as const,
       },
       {
         key: "receptionEfficiency",
-        label: isEstonian ? "Efektiivsus %" : "Efficiency %",
+        label: isEstonian ? "Vastuvõtu efektiivsus %" : "Efficiency %",
         direction: "desc" as const,
       },
       {
         key: "attackTotal",
-        label: isEstonian ? "Rünnakud" : "Attacks",
-        direction: "desc" as const,
-      },
-      {
-        key: "attackErrorsCombined",
-        label: isEstonian ? "Rünnakuvead" : "Attack Errors",
+        label: isEstonian ? "Rünnakuid" : "Attacks",
         direction: "desc" as const,
       },
       {
         key: "attackErrors",
-        label: isEstonian ? "Rünnakud auti" : "Attacks Out of Bounds",
+        label: isEstonian ? "Rünnakuid auti" : "Attacks Out of Bounds",
         direction: "desc" as const,
       },
       {
         key: "attackBlocked",
-        label: isEstonian ? "Rünnakud blokki" : "Attacks Blocked",
+        label: isEstonian ? "Rünnakuid blokki" : "Attacks Blocked",
+        direction: "desc" as const,
+      },
+      {
+        key: "attackErrorsCombined",
+        label: isEstonian ? "Rünnakuvigu (kokku)" : "Attack Errors",
         direction: "desc" as const,
       },
       {
         key: "attackKills",
-        label: isEstonian ? "Resultatiivsed rünnakud" : "Kills",
+        label: isEstonian ? "Resultatiivseid rünnakuid" : "Kills",
         direction: "desc" as const,
       },
       {
@@ -1699,12 +1699,12 @@ function GameHighsPage() {
       },
       {
         key: "attackEfficiency",
-        label: isEstonian ? "Rünnakuefektiivsus (parim)" : "Attack Efficiency (best)",
+        label: isEstonian ? "Rünnakuefektiivsus % (parim)" : "Attack Efficiency (best)",
         direction: "desc" as const,
       },
       {
         key: "attackEfficiency",
-        label: isEstonian ? "Rünnakuefektiivsus (halvim)" : "Attack Efficiency (worst)",
+        label: isEstonian ? "Rünnakuefektiivsus % (halvim)" : "Attack Efficiency (worst)",
         direction: "asc" as const,
       },
     ] as const;
@@ -2162,7 +2162,7 @@ function GameHighsPage() {
                         : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
                     }`}
                   >
-                    {position === "ALL" ? "ALL" : position}
+                    {position === "ALL" ? (isEstonian ? "KÕIK" : "ALL") : position}
                   </button>
                 ))}
               </div>

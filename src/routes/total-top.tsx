@@ -24,9 +24,11 @@ const positionOrder = ["SET", "OPP", "OH", "MB", "LIB"];
 
 type TotalTopStatKey =
     | "appearances"
+    | "matchesPlayed"
     | "matchesNotPlayed"
     | "sets"
     | "setsStarted"
+    | "setsPlayed"
     | "setsBench"
     | "points"
     | "blockPoints"
@@ -94,6 +96,7 @@ function TotalTopError({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 function getStatValue(group: PlayerTotals, stat: TotalTopStatKey) {
+    if (stat === "matchesPlayed" || stat === "setsPlayed") return null;
     if (stat === "serveErrorsLeast") return group.serveErrors;
     if (stat === "serveErrorPct") {
         if (group.serveErrorPctTotal <= 0) return null;
@@ -426,9 +429,11 @@ function TotalTopPage() {
 
     const categoryLabel: Record<TotalTopStatKey, string> = {
         appearances: t("totalTop.metrics.mostAppearances"),
+        matchesPlayed: t("totalTop.metrics.matchesPlayed"),
         matchesNotPlayed: t("totalTop.metrics.mostMatchesNotPlayed"),
         sets: t("totalTop.metrics.mostSets"),
         setsStarted: t("totalTop.metrics.mostSetsStarted"),
+        setsPlayed: t("totalTop.metrics.setsPlayed"),
         setsBench: t("totalTop.metrics.mostSetsSatOnBench"),
         points: t("totalTop.metrics.mostPoints"),
         breakPoints: t("totalTop.metrics.mostBreakPoints"),
@@ -463,9 +468,11 @@ function TotalTopPage() {
             title: t("gameHighs.groups.general"),
             categories: [
                 "appearances",
+                "matchesPlayed",
                 "matchesNotPlayed",
                 "sets",
                 "setsStarted",
+                "setsPlayed",
                 "setsBench",
                 "points",
                 "breakPoints",
@@ -1102,9 +1109,11 @@ function TotalTopPage() {
 
     const metricToneClass: Record<TotalTopStatKey, string> = {
         appearances: "bg-slate-50/60",
+        matchesPlayed: "bg-slate-50/60",
         matchesNotPlayed: "bg-slate-50/60",
         sets: "bg-slate-50/60",
         setsStarted: "bg-slate-50/60",
+        setsPlayed: "bg-slate-50/60",
         setsBench: "bg-slate-50/60",
         points: "bg-emerald-50/60",
         blockPoints: "bg-emerald-50/60",
@@ -1202,7 +1211,7 @@ function TotalTopPage() {
                                             : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
                                         }`}
                                 >
-                                    {position === "ALL" ? "ALL" : position}
+                                    {position === "ALL" ? (isEstonian ? "KÕIK" : "ALL") : position}
                                 </button>
                             ))}
                         </div>
@@ -1260,7 +1269,7 @@ function TotalTopPage() {
                 </div>
             </div>
 
-            <h2 className="mb-4 text-center font-display text-2xl uppercase italic text-white">
+            <h2 className="mb-4 text-center font-display text-2xl uppercase text-white">
                 {displayMode === "total"
                     ? "Eesti koondise kõigi aegade edetabelid"
                     : "Eesti koondise kõigi aegade edetabelid mängu kohta"}

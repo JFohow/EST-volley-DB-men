@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { womenSupabase } from "@/integrations/supabase/women-client";
 import { womenPlayerOptions } from "@/lib/women.queries";
+import { calculateAge, formatDateDMY } from "@/lib/format-date";
 import { InfoCard } from "@/routes/players/$playerId";
 
 export const Route = createFileRoute("/women/players/$playerId")({
@@ -28,9 +29,7 @@ function WomenPlayerPage() {
   const { t } = useTranslation();
   const { data: player } = useSuspenseQuery(womenPlayerOptions(Number(playerId)));
 
-  const age = player.birth_date
-    ? Math.floor((Date.now() - new Date(player.birth_date).getTime()) / (365.25 * 24 * 60 * 60 * 1000))
-    : null;
+  const age = calculateAge(player.birth_date, player.date_of_death);
   const localizedPosition = positionLabels[player.position ?? ""] ?? player.position ?? "N/A";
   const birthPlace = player.place_of_birth
     ? `${player.place_of_birth}${player.birth_county ? `, ${player.birth_county}` : ""}`
@@ -65,12 +64,12 @@ function WomenPlayerPage() {
                     value={`📏 ${player.height_cm ? `${player.height_cm} cm` : "N/A"}`}
                   />
                   <ProfileField
-                    label={t("players.birth_date")}
+                    label={player.date_of_death ? t("players.birth_and_death_date") : t("players.birth_date")}
                     value={`🎂 ${
-                      player.birth_date
-                        ? new Date(player.birth_date).toLocaleDateString("en-GB")
-                        : "N/A"
-                    }${age ? ` (${age})` : ""}`}
+                      player.birth_date ? formatDateDMY(player.birth_date) : "N/A"
+                    }${player.date_of_death ? ` – ${formatDateDMY(player.date_of_death)}` : ""}${
+                      age !== null ? ` (${age})` : ""
+                    }`}
                   />
                 </div>
 

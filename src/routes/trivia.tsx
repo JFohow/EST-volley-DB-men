@@ -1,7 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import MultiSelect from "@/components/ui/multi-select";
+import { formatDateDMY } from "@/lib/format-date";
 import {
     buildTriviaFilterOptions,
     buildTriviaModeData,
@@ -12,7 +13,11 @@ import {
     type TriviaMatchLength,
     type TriviaMatchTotalRow,
     type TriviaMode,
+    type TriviaAgeBasis,
+    type TriviaPlayerAgeRow,
+    type TriviaPlayerHeightRow,
     type TriviaSetRow,
+    type TriviaShirtNumberRow,
 } from "@/lib/trivia.queries";
 import { useTranslation } from "react-i18next";
 import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
@@ -33,6 +38,7 @@ export const Route = createFileRoute("/trivia")({
 
 type Section = {
     key: string;
+    group: TriviaGroupKey;
     title: string;
     content: ReactNode;
 };
@@ -50,7 +56,15 @@ type TriviaText = {
     date: string;
     opponent: string;
     score: string;
+    matchSets: string;
     competition: string;
+    playerName: string;
+    height: string;
+    shirtNumber: string;
+    age: string;
+    ageBasis: Record<TriviaAgeBasis, string>;
+    players: string;
+    allPositions: string;
     estoniaPoints: string;
     opponentPoints: string;
     setScore: string;
@@ -65,21 +79,35 @@ type TriviaText = {
     };
     matchLength: string;
     setsLabel: (sets: number) => string;
+    groups: Record<TriviaGroupKey, string>;
     sections: {
+        country: string;
         topCities: string;
         topAbroadCities: string;
-        leastEstPoints: string;
-        leastOppPoints: string;
         mostEstPoints: string;
         mostOppPoints: string;
-        highestScoringSets: string;
-        lowestScoringSets: string;
+        mostTotalPoints: string;
+        leastEstPoints: string;
+        leastOppPoints: string;
+        leastTotalPoints: string;
+        highestEstoniaSets: string;
+        highestOpponentSets: string;
+        lowestEstoniaSets: string;
+        lowestOpponentSets: string;
         shortestSetDuration: string;
         longestSetDuration: string;
         shortestMatchDuration: string;
         longestMatchDuration: string;
+        tallestPlayer: string;
+        shortestPlayer: string;
+        shirtNumbers: string;
+        youngestPlayer: string;
+        oldestPlayer: string;
+        oldestDebut: string;
     };
 };
+
+type TriviaGroupKey = "venue" | "matchPoints" | "setPoints" | "time" | "height" | "shirtNumbers" | "age";
 
 function TriviaPage() {
     const { data } = useSuspenseQuery(triviaOptions());
@@ -109,44 +137,72 @@ function TriviaPage() {
         ? {
             rank: "Koht",
             city: "Linn",
-            matches: "Mange",
-            won: "Võidud",
-            draw: "Viigid",
-            lost: "Kaotused",
+            matches: "Mänge",
+            won: "Võite",
+            draw: "Viike",
+            lost: "Kaotusi",
             wonPct: "Võidu %",
             share: "Osakaal",
             years: "Aastad",
-            date: "Kuupaev",
+            date: "Kuupäev",
             opponent: "Vastane",
-            score: "Skor",
-            competition: "Voistlus",
+            score: "Skoor",
+            matchSets: "Geimid",
+            competition: "Võistlus",
+            playerName: "Mängija",
+            height: "Pikkus",
+            shirtNumber: "Särginumber",
+            age: "Vanus",
+            ageBasis: { roster: "NIMEKIRJAS", played: "MÄNGIS" },
+            players: "Mängijad",
+            allPositions: "KÕIK",
             estoniaPoints: "Eesti punktid",
             opponentPoints: "Vastase punktid",
             setScore: "Geimi skoor",
             durationMinutes: "Minutid",
-            matchType: "Mangu tuup",
-            era: "Ajajärk",
+            matchType: "Mängu tüüp",
+            era: "Punktisüsteem",
             eras: {
-                twentyFive: "25 punkti",
-                twoSet: "2 geimi",
-                fifteen: "15 punkti",
-                all: "Kõik ajajärgud",
+                twentyFive: "25-punkti-süsteem",
+                twoSet: "2-geimi-süsteem",
+                fifteen: "15-punkti süsteem",
+                all: "Kõik süsteemid",
             },
             matchLength: "Mängu pikkus",
             setsLabel: (sets) => `${sets} geimi`,
+            groups: {
+                venue: "MÄNGUDE TOIMUMISKOHT",
+                matchPoints: "MÄNGU PUNKTIREKORDID",
+                setPoints: "GEIMI PUNKTIREKORDID",
+                time: "AJALISED REKORDID",
+                height: "KOONDISLASTE PIKKUS",
+                shirtNumbers: "MÄNGIJATE NUMBRID",
+                age: "KOONDISLASTE VANUS",
+            },
             sections: {
-                topCities: "Linnad, kus mangitud koige rohkem",
-                topAbroadCities: "Valismaa linnad, kus mangitud koige rohkem",
-                leastEstPoints: "Mangud koige vahemate Eesti punktidega",
-                leastOppPoints: "Mangud koige vahemate vastase punktidega",
-                mostEstPoints: "Mangud koige rohkemate Eesti punktidega",
-                mostOppPoints: "Mangud koige rohkemate vastase punktidega",
-                highestScoringSets: "Koige suurema punktisummaga geimid",
-                lowestScoringSets: "Koige vaiksema punktisummaga geimid",
-                shortestSetDuration: "Luhimad geimid minutites",
-                longestSetDuration: "Pikimad geimid minutites",
-                shortestMatchDuration: "Luhimad mangud minutites",
-                longestMatchDuration: "Pikimad mangud minutites",
+                country: "Riik",
+                topCities: "Linn",
+                topAbroadCities: "Linn välismaal",
+                mostEstPoints: "Kõige rohkem punkte, Eesti",
+                mostOppPoints: "Kõige rohkem punkte, vastane",
+                mostTotalPoints: "Kõige rohkem punkte, kokku",
+                leastEstPoints: "Kõige vähem punkte, Eesti",
+                leastOppPoints: "Kõige vähem punkte, vastane",
+                leastTotalPoints: "Kõige vähem punkte, kokku",
+                highestEstoniaSets: "Kõige rohkem punkte, Eesti",
+                highestOpponentSets: "Kõige rohkem punkte, vastane",
+                lowestEstoniaSets: "Kõige vähem punkte, Eesti",
+                lowestOpponentSets: "Kõige vähem punkte, vastane",
+                shortestSetDuration: "Kõige lühem geim",
+                longestSetDuration: "Kõige pikem geim",
+                shortestMatchDuration: "Kõige lühem mäng",
+                longestMatchDuration: "Kõige pikem mäng",
+                tallestPlayer: "Kõige pikem mängija",
+                shortestPlayer: "Kõige lühem mängija",
+                shirtNumbers: "Särginumbrid",
+                youngestPlayer: "Kõige noorem koondislane",
+                oldestPlayer: "Kõige vanem koondislane",
+                oldestDebut: "Kõige vanem debütant",
             },
         }
         : {
@@ -162,6 +218,14 @@ function TriviaPage() {
             date: "Date",
             opponent: "Opponent",
             score: "Score",
+            matchSets: "Sets",
+            playerName: "Player",
+            height: "Height",
+            shirtNumber: "Shirt number",
+            age: "Age",
+            ageBasis: { roster: "ROSTER", played: "PLAYED" },
+            players: "Players",
+            allPositions: "ALL",
             competition: "Competition",
             estoniaPoints: "Estonia points",
             opponentPoints: "Opponent points",
@@ -177,19 +241,39 @@ function TriviaPage() {
             },
             matchLength: "Match length",
             setsLabel: (sets) => `${sets} Sets`,
+            groups: {
+                venue: "MATCH VENUES",
+                matchPoints: "MATCH POINT RECORDS",
+                setPoints: "SET POINT RECORDS",
+                time: "TIME RECORDS",
+                height: "PLAYER HEIGHT",
+                shirtNumbers: "PLAYER NUMBERS",
+                age: "PLAYER AGE",
+            },
             sections: {
-                topCities: "Cities where played the most",
-                topAbroadCities: "Cities abroad where played the most",
-                leastEstPoints: "Matches with least Estonia points",
-                leastOppPoints: "Matches with least opponent points",
-                mostEstPoints: "Matches with most Estonia points",
-                mostOppPoints: "Matches with most opponent points",
-                highestScoringSets: "Highest scoring sets",
-                lowestScoringSets: "Lowest scoring sets",
-                shortestSetDuration: "Shortest set in minutes",
-                longestSetDuration: "Longest set in minutes",
-                shortestMatchDuration: "Shortest match in minutes",
-                longestMatchDuration: "Longest match in minutes",
+                country: "Country",
+                topCities: "City",
+                topAbroadCities: "Abroad city",
+                mostEstPoints: "Most points, Estonia",
+                mostOppPoints: "Most points, opponent",
+                mostTotalPoints: "Most points, total",
+                leastEstPoints: "Least points, Estonia",
+                leastOppPoints: "Least points, opponent",
+                leastTotalPoints: "Least points, total",
+                highestEstoniaSets: "Most points, Estonia",
+                highestOpponentSets: "Most points, opponent",
+                lowestEstoniaSets: "Least points, Estonia",
+                lowestOpponentSets: "Least points, opponent",
+                shortestSetDuration: "Shortest set",
+                longestSetDuration: "Longest set",
+                shortestMatchDuration: "Shortest match",
+                longestMatchDuration: "Longest match",
+                tallestPlayer: "Tallest player",
+                shortestPlayer: "Shortest player",
+                shirtNumbers: "Shirt numbers",
+                youngestPlayer: "Youngest player",
+                oldestPlayer: "Oldest player",
+                oldestDebut: "Oldest debutant",
             },
         };
 
@@ -199,6 +283,8 @@ function TriviaPage() {
     );
 
     const modeData = useMemo(() => buildTriviaModeData(data, filters), [data, filters]);
+    const [ageBasis, setAgeBasis] = useState<TriviaAgeBasis>("roster");
+    const ageData = modeData.ageRankings[ageBasis];
 
     const filterOptions = useMemo(
         () => buildTriviaFilterOptions(data, filters, !isEstonian),
@@ -209,20 +295,8 @@ function TriviaPage() {
         if (!row) return "—";
         const name = isEstonian ? row.city : (row.cityEn ?? row.city);
         return (
-            <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-                <span className="font-display text-base uppercase">{name}</span>
-                <span className="text-slate-600">
-                    {text.matches}: <span className="text-estonia-dark">{row.count}</span>
-                </span>
-                <span className="text-slate-600">
-                    {text.share}: <span className="text-estonia-dark">{row.share.toFixed(1)}%</span>
-                </span>
-                <span className="text-slate-600">
-                    {text.years}:{" "}
-                    <span className="text-estonia-dark">
-                        {row.firstYear === row.lastYear ? row.firstYear : `${row.firstYear}–${row.lastYear}`}
-                    </span>
-                </span>
+            <span className="font-display text-xl uppercase sm:text-2xl">
+                {name} • {row.count}
             </span>
         );
     };
@@ -235,43 +309,83 @@ function TriviaPage() {
                 return renderCitySummary(modeData.topAbroadCities[0]);
             case "leastEstPoints": {
                 const row = modeData.leastEstoniaPointsMatches[0];
-                return row ? `${row.estoniaSets}-${row.opponentSets} • ${row.estoniaPoints}` : "—";
+                return row ? `${row.estoniaPoints}` : "—";
             }
             case "leastOppPoints": {
                 const row = modeData.leastOpponentPointsMatches[0];
-                return row ? `${row.estoniaSets}-${row.opponentSets} • ${row.opponentPoints}` : "—";
+                return row ? `${row.opponentPoints}` : "—";
             }
             case "mostEstPoints": {
                 const row = modeData.mostEstoniaPointsMatches[0];
-                return row ? `${row.estoniaSets}-${row.opponentSets} • ${row.estoniaPoints}` : "—";
+                return row ? `${row.estoniaPoints}` : "—";
             }
             case "mostOppPoints": {
                 const row = modeData.mostOpponentPointsMatches[0];
-                return row ? `${row.estoniaSets}-${row.opponentSets} • ${row.opponentPoints}` : "—";
+                return row ? `${row.opponentPoints}` : "—";
             }
-            case "highestScoringSets": {
-                const row = modeData.highestScoringSets[0];
-                return row ? `${row.estoniaPoints}-${row.opponentPoints} • ${row.estoniaSets}-${row.opponentSets}` : "—";
+            case "country":
+                return "—";
+            case "mostTotalPoints": {
+                const row = modeData.mostTotalPointsMatches[0];
+                return row ? `${row.totalPoints}` : "—";
             }
-            case "lowestScoringSets": {
-                const row = modeData.lowestScoringSets[0];
-                return row ? `${row.estoniaPoints}-${row.opponentPoints} • ${row.estoniaSets}-${row.opponentSets}` : "—";
+            case "leastTotalPoints": {
+                const row = modeData.leastTotalPointsMatches[0];
+                return row ? `${row.totalPoints}` : "—";
+            }
+            case "highestEstoniaSets": {
+                const row = modeData.highestEstoniaSets[0];
+                return row ? `${row.estoniaPoints}` : "—";
+            }
+            case "highestOpponentSets": {
+                const row = modeData.highestOpponentSets[0];
+                return row ? `${row.opponentPoints}` : "—";
+            }
+            case "lowestEstoniaSets": {
+                const row = modeData.lowestEstoniaSets[0];
+                return row ? `${row.estoniaPoints}` : "—";
+            }
+            case "lowestOpponentSets": {
+                const row = modeData.lowestOpponentSets[0];
+                return row ? `${row.opponentPoints}` : "—";
             }
             case "shortestSetDuration": {
                 const row = modeData.shortestSets[0];
-                return row ? `${row.estoniaPoints}-${row.opponentPoints} • ${row.setDuration} min` : "—";
+                return row ? formatDurationMinutes(row.setDuration) : "—";
             }
             case "longestSetDuration": {
                 const row = modeData.longestSets[0];
-                return row ? `${row.estoniaPoints}-${row.opponentPoints} • ${row.setDuration} min` : "—";
+                return row ? formatDurationMinutes(row.setDuration) : "—";
             }
             case "shortestMatchDuration": {
                 const row = modeData.shortestMatches[0];
-                return row ? `${row.estoniaSets}-${row.opponentSets} • ${row.durationMinutes} min` : "—";
+                return row ? formatDurationMinutes(row.durationMinutes) : "—";
             }
             case "longestMatchDuration": {
                 const row = modeData.longestMatches[0];
-                return row ? `${row.estoniaSets}-${row.opponentSets} • ${row.durationMinutes} min` : "—";
+                return row ? formatDurationMinutes(row.durationMinutes) : "—";
+            }
+            case "tallestPlayer": {
+                const row = modeData.tallestPlayers[0];
+                return row ? `${row.name} • ${row.heightCm} cm` : "—";
+            }
+            case "shortestPlayer": {
+                const row = modeData.shortestPlayers[0];
+                return row ? `${row.name} • ${row.heightCm} cm` : "—";
+            }
+            case "shirtNumbers":
+                return modeData.shirtNumbers.length > 0 ? `${modeData.shirtNumbers.length}` : "—";
+            case "youngestPlayer": {
+                const row = ageData.youngestPlayers[0];
+                return row ? `${row.name} • ${formatAge(row, isEstonian)}` : "—";
+            }
+            case "oldestPlayer": {
+                const row = ageData.oldestPlayers[0];
+                return row ? `${row.name} • ${formatAge(row, isEstonian)}` : "—";
+            }
+            case "oldestDebut": {
+                const row = ageData.oldestDebutPlayers[0];
+                return row ? `${row.name} • ${formatAge(row, isEstonian)}` : "—";
             }
             default:
                 return "—";
@@ -280,41 +394,26 @@ function TriviaPage() {
 
     const sections: Section[] = [
         {
+            key: "country",
+            group: "venue",
+            title: text.sections.country,
+            content: <CitiesTable rows={[]} isEstonian={isEstonian} text={text} />,
+        },
+        {
             key: "topCities",
+            group: "venue",
             title: text.sections.topCities,
             content: <CitiesTable rows={modeData.topCities} isEstonian={isEstonian} text={text} />,
         },
         {
             key: "topAbroadCities",
+            group: "venue",
             title: text.sections.topAbroadCities,
             content: <CitiesTable rows={modeData.topAbroadCities} isEstonian={isEstonian} text={text} />,
         },
         {
-            key: "leastEstPoints",
-            title: text.sections.leastEstPoints,
-            content: (
-                <MatchPointsTable
-                    rows={modeData.leastEstoniaPointsMatches}
-                    isEstonian={isEstonian}
-                    text={text}
-                    pointsKey="estoniaPoints"
-                />
-            ),
-        },
-        {
-            key: "leastOppPoints",
-            title: text.sections.leastOppPoints,
-            content: (
-                <MatchPointsTable
-                    rows={modeData.leastOpponentPointsMatches}
-                    isEstonian={isEstonian}
-                    text={text}
-                    pointsKey="opponentPoints"
-                />
-            ),
-        },
-        {
             key: "mostEstPoints",
+            group: "matchPoints",
             title: text.sections.mostEstPoints,
             content: (
                 <MatchPointsTable
@@ -327,6 +426,7 @@ function TriviaPage() {
         },
         {
             key: "mostOppPoints",
+            group: "matchPoints",
             title: text.sections.mostOppPoints,
             content: (
                 <MatchPointsTable
@@ -338,17 +438,84 @@ function TriviaPage() {
             ),
         },
         {
-            key: "highestScoringSets",
-            title: text.sections.highestScoringSets,
-            content: <SetsTable rows={modeData.highestScoringSets} isEstonian={isEstonian} text={text} />,
+            key: "mostTotalPoints",
+            group: "matchPoints",
+            title: text.sections.mostTotalPoints,
+            content: (
+                <MatchPointsTable
+                    rows={modeData.mostTotalPointsMatches}
+                    isEstonian={isEstonian}
+                    text={text}
+                    pointsKey="totalPoints"
+                />
+            ),
         },
         {
-            key: "lowestScoringSets",
-            title: text.sections.lowestScoringSets,
-            content: <SetsTable rows={modeData.lowestScoringSets} isEstonian={isEstonian} text={text} />,
+            key: "leastEstPoints",
+            group: "matchPoints",
+            title: text.sections.leastEstPoints,
+            content: (
+                <MatchPointsTable
+                    rows={modeData.leastEstoniaPointsMatches}
+                    isEstonian={isEstonian}
+                    text={text}
+                    pointsKey="estoniaPoints"
+                />
+            ),
+        },
+        {
+            key: "leastOppPoints",
+            group: "matchPoints",
+            title: text.sections.leastOppPoints,
+            content: (
+                <MatchPointsTable
+                    rows={modeData.leastOpponentPointsMatches}
+                    isEstonian={isEstonian}
+                    text={text}
+                    pointsKey="opponentPoints"
+                />
+            ),
+        },
+        {
+            key: "leastTotalPoints",
+            group: "matchPoints",
+            title: text.sections.leastTotalPoints,
+            content: (
+                <MatchPointsTable
+                    rows={modeData.leastTotalPointsMatches}
+                    isEstonian={isEstonian}
+                    text={text}
+                    pointsKey="totalPoints"
+                />
+            ),
+        },
+        {
+            key: "highestEstoniaSets",
+            group: "setPoints",
+            title: text.sections.highestEstoniaSets,
+            content: <SetsTable rows={modeData.highestEstoniaSets} isEstonian={isEstonian} text={text} />,
+        },
+        {
+            key: "highestOpponentSets",
+            group: "setPoints",
+            title: text.sections.highestOpponentSets,
+            content: <SetsTable rows={modeData.highestOpponentSets} isEstonian={isEstonian} text={text} />,
+        },
+        {
+            key: "lowestEstoniaSets",
+            group: "setPoints",
+            title: text.sections.lowestEstoniaSets,
+            content: <SetsTable rows={modeData.lowestEstoniaSets} isEstonian={isEstonian} text={text} />,
+        },
+        {
+            key: "lowestOpponentSets",
+            group: "setPoints",
+            title: text.sections.lowestOpponentSets,
+            content: <SetsTable rows={modeData.lowestOpponentSets} isEstonian={isEstonian} text={text} />,
         },
         {
             key: "shortestSetDuration",
+            group: "time",
             title: text.sections.shortestSetDuration,
             content: (
                 <SetsTable rows={modeData.shortestSets} isEstonian={isEstonian} text={text} showDuration />
@@ -356,6 +523,7 @@ function TriviaPage() {
         },
         {
             key: "longestSetDuration",
+            group: "time",
             title: text.sections.longestSetDuration,
             content: (
                 <SetsTable rows={modeData.longestSets} isEstonian={isEstonian} text={text} showDuration />
@@ -363,6 +531,7 @@ function TriviaPage() {
         },
         {
             key: "shortestMatchDuration",
+            group: "time",
             title: text.sections.shortestMatchDuration,
             content: (
                 <MatchDurationTable rows={modeData.shortestMatches} isEstonian={isEstonian} text={text} />
@@ -370,10 +539,47 @@ function TriviaPage() {
         },
         {
             key: "longestMatchDuration",
+            group: "time",
             title: text.sections.longestMatchDuration,
             content: (
                 <MatchDurationTable rows={modeData.longestMatches} isEstonian={isEstonian} text={text} />
             ),
+        },
+        {
+            key: "tallestPlayer",
+            group: "height",
+            title: text.sections.tallestPlayer,
+            content: <HeightTable rows={modeData.tallestPlayers} text={text} />,
+        },
+        {
+            key: "shortestPlayer",
+            group: "height",
+            title: text.sections.shortestPlayer,
+            content: <HeightTable rows={modeData.shortestPlayers} text={text} />,
+        },
+        {
+            key: "shirtNumbers",
+            group: "shirtNumbers",
+            title: text.sections.shirtNumbers,
+            content: <ShirtNumberTable rows={modeData.shirtNumbers} text={text} />,
+        },
+        {
+            key: "youngestPlayer",
+            group: "age",
+            title: text.sections.youngestPlayer,
+            content: <AgeTable rows={ageData.youngestPlayers} isEstonian={isEstonian} text={text} />,
+        },
+        {
+            key: "oldestPlayer",
+            group: "age",
+            title: text.sections.oldestPlayer,
+            content: <AgeTable rows={ageData.oldestPlayers} isEstonian={isEstonian} text={text} />,
+        },
+        {
+            key: "oldestDebut",
+            group: "age",
+            title: text.sections.oldestDebut,
+            content: <AgeTable rows={ageData.oldestDebutPlayers} isEstonian={isEstonian} text={text} />,
         },
     ];
 
@@ -383,7 +589,7 @@ function TriviaPage() {
                 style={{ top: navHeight, ...HOME_HERO_BACKGROUND }}
                 className="sticky z-30 mb-6 text-white"
             >
-                <div className="grid gap-5 lg:grid-cols-3">
+                <div className="grid gap-5 lg:grid-cols-[minmax(0,440px)_minmax(0,440px)] lg:justify-center lg:gap-16">
                     <FilterGroup label={text.matchType}>
                         {(["official", "competitive", "nonCompetitive", "all"] as TriviaMode[]).map(
                             (currentMode) => (
@@ -396,25 +602,6 @@ function TriviaPage() {
                                 </FilterButton>
                             ),
                         )}
-                    </FilterGroup>
-
-                    <FilterGroup label={text.era}>
-                        {(
-                            [
-                                { value: "25", label: text.eras.twentyFive },
-                                { value: "2set", label: text.eras.twoSet },
-                                { value: "15", label: text.eras.fifteen },
-                                { value: "all", label: text.eras.all },
-                            ] as { value: TriviaEra; label: string }[]
-                        ).map((option) => (
-                            <FilterButton
-                                key={option.value}
-                                active={era === option.value}
-                                onClick={() => setEra(option.value)}
-                            >
-                                {option.label}
-                            </FilterButton>
-                        ))}
                     </FilterGroup>
 
                     <FilterGroup label={text.matchLength} columns={3}>
@@ -462,13 +649,19 @@ function TriviaPage() {
             </div>
 
             <section className="space-y-6">
-                {sections.map((section) => {
+                {sections.map((section, index) => {
                     const isExpanded = expandedSection === section.key;
                     const summary = getSectionSummary(section.key);
+                    const startsGroup = index === 0 || sections[index - 1].group !== section.group;
 
                     return (
+                        <Fragment key={section.key}>
+                            {startsGroup && (
+                                <h3 className={`text-center font-display text-2xl uppercase tracking-wide text-white ${index === 0 ? "" : "pt-6"}`}>
+                                    {text.groups[section.group]}
+                                </h3>
+                            )}
                         <article
-                            key={section.key}
                             className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
                         >
                             <button
@@ -478,18 +671,45 @@ function TriviaPage() {
                                 }
                                 className="flex w-full items-center gap-4 bg-slate-50 px-4 py-3 text-left sm:px-5"
                             >
-                                <h2 className="min-w-0 flex-1 font-display text-xl uppercase italic text-estonia-dark sm:text-2xl">
+                                <h2 className="min-w-0 flex-1 font-display text-xl uppercase text-estonia-dark sm:text-2xl">
                                     {section.title}
                                 </h2>
-                                <div className="min-w-0 shrink text-sm font-semibold text-estonia-dark">{summary}</div>
+                                <div className="min-w-0 shrink font-display text-xl uppercase text-estonia-dark sm:text-2xl">
+                                    {summary}
+                                </div>
                                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-slate-500 bg-white text-base font-bold text-slate-900 shadow-sm">
                                     {isExpanded ? "▴" : "▾"}
                                 </span>
                             </button>
                             {isExpanded && (
-                                <div className="border-t border-slate-200 p-3 sm:p-4">{section.content}</div>
+                                <div className="border-t border-slate-200 p-3 sm:p-4">
+                                    {section.group === "age" && (
+                                        <ToggleRow
+                                            options={(["roster", "played"] as const).map((basis) => ({
+                                                value: basis,
+                                                label: text.ageBasis[basis],
+                                            }))}
+                                            active={ageBasis}
+                                            onSelect={setAgeBasis}
+                                        />
+                                    )}
+                                    {(section.group === "matchPoints" || section.group === "setPoints") && (
+                                        <ToggleRow
+                                            options={[
+                                                { value: "25", label: text.eras.twentyFive },
+                                                { value: "2set", label: text.eras.twoSet },
+                                                { value: "15", label: text.eras.fifteen },
+                                                { value: "all", label: text.eras.all },
+                                            ] as { value: TriviaEra; label: string }[]}
+                                            active={era}
+                                            onSelect={setEra}
+                                        />
+                                    )}
+                                    {section.content}
+                                </div>
                             )}
                         </article>
+                        </Fragment>
                     );
                 })}
             </section>
@@ -514,6 +734,34 @@ function FilterGroup({
             >
                 {children}
             </div>
+        </div>
+    );
+}
+
+function ToggleRow<T extends string | number>({
+    options,
+    active,
+    onSelect,
+}: {
+    options: { value: T; label: string }[];
+    active: T;
+    onSelect: (value: T) => void;
+}) {
+    return (
+        <div className="mb-4 flex flex-wrap justify-center gap-2">
+            {options.map((option) => (
+                <button
+                    key={String(option.value)}
+                    type="button"
+                    onClick={() => onSelect(option.value)}
+                    className={`rounded-md border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] transition ${active === option.value
+                        ? "border-estonia-blue bg-estonia-blue text-white"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                >
+                    {option.label}
+                </button>
+            ))}
         </div>
     );
 }
@@ -562,7 +810,7 @@ function CitiesTable({
             <table className="w-full border-collapse text-sm">
                 <thead className="bg-slate-50">
                     <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        <th className="px-3 py-3">{text.rank}</th>
+                        <th className="px-3 py-3 text-center">{text.rank}</th>
                         <th className="px-3 py-3">{text.city}</th>
                         <th className="px-3 py-3 text-center">{text.matches}</th>
                         <th className="px-3 py-3 text-center">{text.won}</th>
@@ -579,8 +827,8 @@ function CitiesTable({
                                 key={`${row.city}-${index}`}
                                 className="border-b border-slate-100 last:border-b-0"
                             >
-                                <td className="px-2 py-2 font-semibold text-slate-500">{index + 1}</td>
-                                <td className="px-2 py-2 font-medium text-slate-800">{city}</td>
+                                <td className="px-2 py-2 text-center font-semibold text-slate-500">{index + 1}</td>
+                                <td className="px-3 py-2 font-semibold text-estonia-dark">{city}</td>
                                 <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
                                     {row.count}
                                 </td>
@@ -608,20 +856,27 @@ function MatchPointsTable({
     rows: TriviaMatchTotalRow[];
     isEstonian: boolean;
     text: TriviaText;
-    pointsKey: "estoniaPoints" | "opponentPoints";
+    pointsKey: "estoniaPoints" | "opponentPoints" | "totalPoints";
 }) {
+    const pointsHeader =
+        pointsKey === "estoniaPoints"
+            ? text.estoniaPoints
+            : pointsKey === "opponentPoints"
+              ? text.opponentPoints
+              : isEstonian
+                ? "Kokku"
+                : "Total";
     return (
         <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse text-sm">
                 <thead className="bg-slate-50">
                     <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        <th className="px-3 py-3">{text.rank}</th>
+                        <th className="px-3 py-3 text-center">{text.rank}</th>
                         <th className="px-3 py-3">{text.date}</th>
                         <th className="px-3 py-3">{text.opponent}</th>
                         <th className="px-3 py-3 text-center">{text.score}</th>
-                        <th className="px-3 py-3 text-right">
-                            {pointsKey === "estoniaPoints" ? text.estoniaPoints : text.opponentPoints}
-                        </th>
+                        <th className="px-3 py-3 text-center">{text.matchSets}</th>
+                        <th className="px-3 py-3 text-center">{pointsHeader}</th>
                         <th className="px-3 py-3">{text.competition}</th>
                     </tr>
                 </thead>
@@ -642,14 +897,17 @@ function MatchPointsTable({
                                 className="border-b border-slate-100 last:border-b-0"
                             >
                                 <td className="px-2 py-2 font-semibold text-slate-500">{index + 1}</td>
-                                <td className="px-2 py-2">{new Date(row.matchDate).toLocaleDateString("en-GB")}</td>
+                                <td className="px-2 py-2">{formatDateDMY(row.matchDate)}</td>
                                 <td className="px-2 py-2 font-medium text-slate-800">{opponent}</td>
                                 <td className="px-2 py-2 text-center font-semibold">
                                     <a href={scoreTarget} className={`${scoreStyle} hover:underline`}>
                                         {row.estoniaSets}-{row.opponentSets}
                                     </a>
                                 </td>
-                                <td className="px-2 py-2 text-right font-semibold text-estonia-dark">
+                                <td className="px-2 py-2 text-center text-slate-700">
+                                    {row.setScores.map((set) => `${set.estoniaPoints}-${set.opponentPoints}`).join(", ")}
+                                </td>
+                                <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
                                     {row[pointsKey]}
                                 </td>
                                 <td className="px-2 py-2 text-slate-600">{competition ?? "-"}</td>
@@ -678,7 +936,7 @@ function SetsTable({
             <table className="w-full min-w-[760px] border-collapse text-sm">
                 <thead className="bg-slate-50">
                     <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        <th className="px-3 py-3">{text.rank}</th>
+                        <th className="px-3 py-3 text-center">{text.rank}</th>
                         <th className="px-3 py-3">{text.date}</th>
                         <th className="px-3 py-3">{text.opponent}</th>
                         <th className="px-3 py-3 text-center">{text.score}</th>
@@ -704,8 +962,8 @@ function SetsTable({
                                 key={`${row.matchId}-${row.setNumber}-${index}`}
                                 className="border-b border-slate-100 last:border-b-0"
                             >
-                                <td className="px-2 py-2 font-semibold text-slate-500">{index + 1}</td>
-                                <td className="px-2 py-2">{new Date(row.matchDate).toLocaleDateString("en-GB")}</td>
+                                <td className="px-2 py-2 text-center font-semibold text-slate-500">{index + 1}</td>
+                                <td className="px-2 py-2">{formatDateDMY(row.matchDate)}</td>
                                 <td className="px-2 py-2 font-medium text-slate-800">{opponent}</td>
                                 <td className="px-2 py-2 text-center font-semibold">
                                     <a href={scoreTarget} className={`${scoreStyle} hover:underline`}>
@@ -732,6 +990,145 @@ function SetsTable({
     );
 }
 
+function HeightTable({ rows, text }: { rows: TriviaPlayerHeightRow[]; text: TriviaText }) {
+    const [selectedPosition, setSelectedPosition] = useState<string>("ALL");
+    const positions = ["ALL", "SET", "MB", "OH", "OPP", "LIB"];
+    const visibleRows = rows
+        .filter((row) => selectedPosition === "ALL" || row.position === selectedPosition)
+        .slice(0, 10);
+
+    return (
+        <div>
+            <div className="mb-4 flex flex-wrap justify-center gap-2">
+                {positions.map((position) => (
+                    <button
+                        key={position}
+                        type="button"
+                        onClick={() => setSelectedPosition(position)}
+                        className={`rounded-md border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] transition ${selectedPosition === position
+                            ? "border-estonia-blue bg-estonia-blue text-white"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                            }`}
+                    >
+                        {position === "ALL" ? text.allPositions : position}
+                    </button>
+                ))}
+            </div>
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-[320px] border-collapse text-sm">
+                    <thead className="bg-slate-50">
+                        <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                            <th className="px-3 py-3 text-center">{text.rank}</th>
+                            <th className="px-3 py-3">{text.playerName}</th>
+                            <th className="px-3 py-3 text-center">{text.height}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {visibleRows.map((row, index) => (
+                            <tr key={row.playerId} className="border-b border-slate-100 last:border-b-0">
+                                <td className="px-2 py-2 font-semibold text-slate-500">{index + 1}</td>
+                                <td className="px-2 py-2 font-medium text-slate-800">{row.name}</td>
+                                <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
+                                    {row.heightCm} cm
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}
+
+function ShirtNumberTable({ rows, text }: { rows: TriviaShirtNumberRow[]; text: TriviaText }) {
+    return (
+        <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] border-collapse text-sm">
+                <thead className="bg-slate-50">
+                    <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                        <th className="px-3 py-3 text-center">{text.shirtNumber}</th>
+                        <th className="px-3 py-3">{text.players}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((row) => (
+                        <tr key={row.shirtNumber} className="border-b border-slate-100 last:border-b-0">
+                            <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
+                                {row.shirtNumber}
+                            </td>
+                            <td className="px-2 py-2 text-slate-800">{row.players.join(", ")}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function formatAge(row: TriviaPlayerAgeRow, isEstonian: boolean) {
+    return isEstonian
+        ? `${row.ageYears} a ${row.ageRemainderDays} p`
+        : `${row.ageYears} y ${row.ageRemainderDays} d`;
+}
+
+function AgeTable({
+    rows,
+    isEstonian,
+    text,
+}: {
+    rows: TriviaPlayerAgeRow[];
+    isEstonian: boolean;
+    text: TriviaText;
+}) {
+    return (
+        <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-sm">
+                <thead className="bg-slate-50">
+                    <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                        <th className="px-3 py-3 text-center">{text.rank}</th>
+                        <th className="px-3 py-3">{text.playerName}</th>
+                        <th className="px-3 py-3">{text.date}</th>
+                        <th className="px-3 py-3">{text.opponent}</th>
+                        <th className="px-3 py-3 text-center">{text.score}</th>
+                        <th className="px-3 py-3 text-center">{text.age}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.slice(0, 10).map((row, index) => {
+                        const opponent = isEstonian ? row.opponent : (row.opponentEn ?? row.opponent);
+                        const scoreTarget = row.hasAdditionalSets ? `/match/${row.matchId}/all` : `/match/${row.matchId}`;
+                        const scoreStyle = getScoreStyle(row.estoniaSets, row.opponentSets);
+
+                        return (
+                            <tr key={`${row.playerId}-${row.matchId}`} className="border-b border-slate-100 last:border-b-0">
+                                <td className="px-2 py-2 text-center font-semibold text-slate-500">{index + 1}</td>
+                                <td className="px-2 py-2 font-medium text-slate-800">{row.name}</td>
+                                <td className="px-2 py-2">{formatDateDMY(row.date)}</td>
+                                <td className="px-2 py-2 text-slate-800">{opponent}</td>
+                                <td className="px-2 py-2 text-center font-semibold">
+                                    <a href={scoreTarget} className={`${scoreStyle} hover:underline`}>
+                                        {row.estoniaSets}-{row.opponentSets}
+                                    </a>
+                                </td>
+                                <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
+                                    {formatAge(row, isEstonian)}
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function formatDurationMinutes(minutes: number | null): string {
+    const total = Math.round(minutes ?? 0);
+    const hours = Math.floor(total / 60);
+    const remainder = total % 60;
+    return hours > 0 ? `${hours} h ${remainder} min` : `${remainder} min`;
+}
+
 function MatchDurationTable({
     rows,
     isEstonian,
@@ -746,7 +1143,7 @@ function MatchDurationTable({
             <table className="w-full min-w-[740px] border-collapse text-sm">
                 <thead className="bg-slate-50">
                     <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        <th className="px-3 py-3">{text.rank}</th>
+                        <th className="px-3 py-3 text-center">{text.rank}</th>
                         <th className="px-3 py-3">{text.date}</th>
                         <th className="px-3 py-3">{text.opponent}</th>
                         <th className="px-3 py-3 text-center">{text.score}</th>
@@ -770,8 +1167,8 @@ function MatchDurationTable({
                                 key={`${row.matchId}-${index}`}
                                 className="border-b border-slate-100 last:border-b-0"
                             >
-                                <td className="px-2 py-2 font-semibold text-slate-500">{index + 1}</td>
-                                <td className="px-2 py-2">{new Date(row.matchDate).toLocaleDateString("en-GB")}</td>
+                                <td className="px-2 py-2 text-center font-semibold text-slate-500">{index + 1}</td>
+                                <td className="px-2 py-2">{formatDateDMY(row.matchDate)}</td>
                                 <td className="px-2 py-2 font-medium text-slate-800">{opponent}</td>
                                 <td className="px-2 py-2 text-center font-semibold">
                                     <a href={scoreTarget} className={`${scoreStyle} hover:underline`}>
@@ -779,7 +1176,7 @@ function MatchDurationTable({
                                     </a>
                                 </td>
                                 <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
-                                    {row.durationMinutes}
+                                    {formatDurationMinutes(row.durationMinutes)}
                                 </td>
                                 <td className="px-2 py-2 text-slate-600">{competition ?? "-"}</td>
                             </tr>

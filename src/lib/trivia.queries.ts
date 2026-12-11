@@ -27,6 +27,72 @@ type MatchSetRow = {
     set_duration: number | null;
 };
 
+type AppearanceRow = {
+    match_id: number;
+    player_id: number;
+    shirt_number: number | null;
+    sets_played_all: number | null;
+};
+
+type PlayerRow = {
+    player_id: number;
+    first_name: string;
+    last_name: string;
+    height_cm: number | null;
+    position: string | null;
+    birth_date: string | null;
+};
+
+function parseIsoDateParts(value: string) {
+    const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+    return { year, month, day };
+}
+
+const MS_PER_DAY = 86400000;
+
+function ageOn(birthDate: string, onDate: string): { years: number; days: number; remainderDays: number } {
+    const birth = parseIsoDateParts(birthDate);
+    const on = parseIsoDateParts(onDate);
+    const onUtc = Date.UTC(on.year, on.month - 1, on.day);
+    const days = Math.round((onUtc - Date.UTC(birth.year, birth.month - 1, birth.day)) / MS_PER_DAY);
+    let years = on.year - birth.year;
+    if (on.month < birth.month || (on.month === birth.month && on.day < birth.day)) years -= 1;
+    const lastBirthdayUtc = Date.UTC(birth.year + years, birth.month - 1, birth.day);
+    const remainderDays = Math.round((onUtc - lastBirthdayUtc) / MS_PER_DAY);
+    return { years, days, remainderDays };
+}
+
+function buildAgeRow(player: PlayerRow, match: TriviaMatchBase): TriviaPlayerAgeRow | null {
+    if (!player.birth_date) return null;
+    const age = ageOn(player.birth_date, match.match_date);
+    return {
+        playerId: player.player_id,
+        name: `${player.first_name} ${player.last_name}`,
+        date: match.match_date,
+        matchId: match.match_id,
+        opponent: match.opponent,
+        opponentEn: match.opponent_en,
+        estoniaSets: match.estonia_sets,
+        opponentSets: match.opponent_sets,
+        hasAdditionalSets: match.has_additional_sets,
+        ageYears: age.years,
+        ageRemainderDays: age.remainderDays,
+        ageDays: age.days,
+    };
+}
+
+function keepBestPerPlayer(
+    rows: TriviaPlayerAgeRow[],
+    isBetter: (candidate: TriviaPlayerAgeRow, current: TriviaPlayerAgeRow) => boolean
+): TriviaPlayerAgeRow[] {
+    const best = new Map<number, TriviaPlayerAgeRow>();
+    for (const row of rows) {
+        const current = best.get(row.playerId);
+        if (!current || isBetter(row, current)) best.set(row.playerId, row);
+    }
+    return [...best.values()];
+}
+
 const PAGE_SIZE = 1000;
 
 export type TriviaMode = "official" | "competitive" | "nonCompetitive" | "all";
@@ -57,6 +123,7 @@ export type TriviaMatchTotalRow = {
     estoniaPoints: number;
     opponentPoints: number;
     totalPoints: number;
+    setScores: { estoniaPoints: number; opponentPoints: number }[];
 };
 
 export type TriviaSetRow = {
@@ -89,15 +156,58 @@ export type TriviaMatchDurationRow = {
     durationMinutes: number;
 };
 
+export type TriviaPlayerHeightRow = {
+    playerId: number;
+    name: string;
+    heightCm: number;
+    position: string | null;
+};
+
+export type TriviaPlayerAgeRow = {
+    playerId: number;
+    name: string;
+    date: string;
+    matchId: number;
+    opponent: string;
+    opponentEn: string | null;
+    estoniaSets: number;
+    opponentSets: number;
+    hasAdditionalSets: boolean;
+    ageYears: number;
+    ageRemainderDays: number;
+    ageDays: number;
+};
+
+export type TriviaAgeBasis = "roster" | "played";
+
+export type TriviaAgeRankings = {
+    youngestPlayers: TriviaPlayerAgeRow[];
+    oldestPlayers: TriviaPlayerAgeRow[];
+    oldestDebutPlayers: TriviaPlayerAgeRow[];
+};
+
+export type TriviaShirtNumberRow = {
+    shirtNumber: number;
+    players: string[];
+};
+
 export type TriviaModeData = {
+    tallestPlayers: TriviaPlayerHeightRow[];
+    shortestPlayers: TriviaPlayerHeightRow[];
+    ageRankings: Record<TriviaAgeBasis, TriviaAgeRankings>;
+    shirtNumbers: TriviaShirtNumberRow[];
     topCities: TriviaCityRow[];
     topAbroadCities: TriviaCityRow[];
     mostEstoniaPointsMatches: TriviaMatchTotalRow[];
     leastEstoniaPointsMatches: TriviaMatchTotalRow[];
     mostOpponentPointsMatches: TriviaMatchTotalRow[];
     leastOpponentPointsMatches: TriviaMatchTotalRow[];
-    highestScoringSets: TriviaSetRow[];
-    lowestScoringSets: TriviaSetRow[];
+    mostTotalPointsMatches: TriviaMatchTotalRow[];
+    leastTotalPointsMatches: TriviaMatchTotalRow[];
+    highestEstoniaSets: TriviaSetRow[];
+    highestOpponentSets: TriviaSetRow[];
+    lowestEstoniaSets: TriviaSetRow[];
+    lowestOpponentSets: TriviaSetRow[];
     shortestSets: TriviaSetRow[];
     longestSets: TriviaSetRow[];
     shortestMatches: TriviaMatchDurationRow[];
@@ -107,6 +217,8 @@ export type TriviaModeData = {
 export type TriviaRawData = {
     matches: TriviaMatchBase[];
     sets: MatchSetRow[];
+    appearances: AppearanceRow[];
+    players: PlayerRow[];
 };
 
 export type TriviaEra = "25" | "2set" | "15" | "all";
@@ -300,13 +412,65 @@ async function fetchAllMatchSets(): Promise<MatchSetRow[]> {
     return rows;
 }
 
+async function fetchAllAppearances(): Promise<AppearanceRow[]> {
+    const rows: AppearanceRow[] = [];
+    let from = 0;
+
+    while (true) {
+        const { data, error } = await supabase
+            .from("appearances")
+            .select("match_id, player_id, shirt_number, sets_played_all")
+            .order("appearance_id", { ascending: true })
+            .range(from, from + PAGE_SIZE - 1);
+
+        if (error) throw error;
+
+        const page = (data ?? []) as AppearanceRow[];
+        rows.push(...page);
+
+        if (page.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+    }
+
+    return rows;
+}
+
+async function fetchAllPlayers(): Promise<PlayerRow[]> {
+    const rows: PlayerRow[] = [];
+    let from = 0;
+
+    while (true) {
+        const { data, error } = await supabase
+            .from("players")
+            .select("player_id, first_name, last_name, height_cm, position, birth_date")
+            .order("player_id", { ascending: true })
+            .range(from, from + PAGE_SIZE - 1);
+
+        if (error) throw error;
+
+        const page = (data ?? []) as PlayerRow[];
+        rows.push(...page);
+
+        if (page.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+    }
+
+    return rows;
+}
+
 async function fetchTriviaData(): Promise<TriviaRawData> {
-    const [matches, sets] = await Promise.all([fetchAllMatches(), fetchAllMatchSets()]);
-    return { matches, sets };
+    const [matches, sets, appearances, players] = await Promise.all([
+        fetchAllMatches(),
+        fetchAllMatchSets(),
+        fetchAllAppearances(),
+        fetchAllPlayers(),
+    ]);
+    return { matches, sets, appearances, players };
 }
 
 export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters): TriviaModeData {
-    const { matches, sets } = raw;
+    const { matches, sets, appearances, players } = raw;
+    const playersById = new Map(players.map((player) => [player.player_id, player]));
 
     const setsByMatch = new Map<number, MatchSetRow[]>();
     for (const set of sets) {
@@ -344,6 +508,34 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
         const filteredMatches = matches.filter(predicate);
         const filteredMatchIds = new Set(filteredMatches.map((match) => match.match_id));
         const filteredSetRows = allSetRows.filter((row) => filteredMatchIds.has(row.matchId));
+
+        const filteredAppearances = appearances.filter((row) => filteredMatchIds.has(row.match_id));
+        const heightRows: TriviaPlayerHeightRow[] = [];
+        for (const playerId of new Set(filteredAppearances.map((row) => row.player_id))) {
+            const player = playersById.get(playerId);
+            if (!player || player.height_cm === null) continue;
+            heightRows.push({
+                playerId,
+                name: `${player.first_name} ${player.last_name}`,
+                heightCm: player.height_cm,
+                position: player.position,
+            });
+        }
+
+        const shirtMap = new Map<number, Map<number, string>>();
+        for (const row of filteredAppearances) {
+            const player = playersById.get(row.player_id);
+            if (row.shirt_number === null || !player) continue;
+            const wearers = shirtMap.get(row.shirt_number) ?? new Map<number, string>();
+            wearers.set(player.player_id, `${player.first_name} ${player.last_name}`);
+            shirtMap.set(row.shirt_number, wearers);
+        }
+        const shirtNumberRows: TriviaShirtNumberRow[] = [...shirtMap.entries()]
+            .sort(([a], [b]) => a - b)
+            .map(([shirtNumber, wearers]) => ({
+                shirtNumber,
+                players: [...wearers.values()].sort((a, b) => a.localeCompare(b, "et-EE")),
+            }));
 
         const cityMap = new Map<
             string,
@@ -436,6 +628,12 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
                 estoniaPoints,
                 opponentPoints,
                 totalPoints: estoniaPoints + opponentPoints,
+                setScores: [...matchSets]
+                    .sort((a, b) => a.set_number - b.set_number)
+                    .map((set) => ({
+                        estoniaPoints: set.estonia_points ?? 0,
+                        opponentPoints: set.opponent_points ?? 0,
+                    })),
             });
 
             const durationValues = matchSets
@@ -459,11 +657,62 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
             }
         }
 
+        const buildAgeRankings = (
+            rankingSource: AppearanceRow[],
+            debutSource: AppearanceRow[]
+        ): TriviaAgeRankings => {
+            const ageRows: TriviaPlayerAgeRow[] = [];
+            for (const row of rankingSource) {
+                const player = playersById.get(row.player_id);
+                const match = matchesById.get(row.match_id);
+                if (!player || !match) continue;
+                const ageRow = buildAgeRow(player, match);
+                if (ageRow) ageRows.push(ageRow);
+            }
+
+            const debutMatches = new Map<number, TriviaMatchBase>();
+            for (const row of debutSource) {
+                const match = matchesById.get(row.match_id);
+                if (!match) continue;
+                const current = debutMatches.get(row.player_id);
+                if (!current || match.match_date < current.match_date) debutMatches.set(row.player_id, match);
+            }
+            const debutRows: TriviaPlayerAgeRow[] = [];
+            for (const [playerId, match] of debutMatches) {
+                const player = playersById.get(playerId);
+                const ageRow = player ? buildAgeRow(player, match) : null;
+                if (ageRow) debutRows.push(ageRow);
+            }
+
+            return {
+                youngestPlayers: keepBestPerPlayer(ageRows, (candidate, current) => candidate.ageDays < current.ageDays).sort(
+                    (a, b) => a.ageDays - b.ageDays
+                ),
+                oldestPlayers: keepBestPerPlayer(ageRows, (candidate, current) => candidate.ageDays > current.ageDays).sort(
+                    (a, b) => b.ageDays - a.ageDays
+                ),
+                oldestDebutPlayers: debutRows.sort((a, b) => b.ageDays - a.ageDays),
+            };
+        };
+
+        const playedAppearances = appearances.filter((row) => (row.sets_played_all ?? 0) > 0);
+        const ageRankings: Record<TriviaAgeBasis, TriviaAgeRankings> = {
+            roster: buildAgeRankings(filteredAppearances, appearances),
+            played: buildAgeRankings(
+                filteredAppearances.filter((row) => (row.sets_played_all ?? 0) > 0),
+                playedAppearances
+            ),
+        };
+
         const setsWithDuration = filteredSetRows.filter(
             (row) => typeof row.setDuration === "number" && Number.isFinite(row.setDuration)
         );
 
         return {
+            tallestPlayers: [...heightRows].sort((a, b) => b.heightCm - a.heightCm),
+            shortestPlayers: [...heightRows].sort((a, b) => a.heightCm - b.heightCm),
+            ageRankings,
+            shirtNumbers: shirtNumberRows,
             topCities: topBy(cityRows, (item) => item.count, "desc"),
             topAbroadCities: topBy(
                 cityRows.filter((item) => !estoniaHomeCities.has(item.city.toLocaleLowerCase("et-EE"))),
@@ -474,8 +723,12 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
             leastEstoniaPointsMatches: topBy(matchTotals, (item) => item.estoniaPoints, "asc"),
             mostOpponentPointsMatches: topBy(matchTotals, (item) => item.opponentPoints, "desc"),
             leastOpponentPointsMatches: topBy(matchTotals, (item) => item.opponentPoints, "asc"),
-            highestScoringSets: topBy(filteredSetRows, (item) => item.totalPoints, "desc"),
-            lowestScoringSets: topBy(filteredSetRows, (item) => item.totalPoints, "asc"),
+            mostTotalPointsMatches: topBy(matchTotals, (item) => item.totalPoints, "desc"),
+            leastTotalPointsMatches: topBy(matchTotals, (item) => item.totalPoints, "asc"),
+            highestEstoniaSets: topBy(filteredSetRows, (item) => item.estoniaPoints, "desc"),
+            highestOpponentSets: topBy(filteredSetRows, (item) => item.opponentPoints, "desc"),
+            lowestEstoniaSets: topBy(filteredSetRows, (item) => item.estoniaPoints, "asc"),
+            lowestOpponentSets: topBy(filteredSetRows, (item) => item.opponentPoints, "asc"),
             shortestSets: topBy(setsWithDuration, (item) => item.setDuration ?? 0, "asc"),
             longestSets: topBy(setsWithDuration, (item) => item.setDuration ?? 0, "desc"),
             shortestMatches: topBy(matchDurations, (item) => item.durationMinutes, "asc"),

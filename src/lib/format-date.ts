@@ -8,3 +8,19 @@ export function formatDateDMY(value: string | Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   return `${day}.${month}.${date.getFullYear()}`;
 }
+
+export function calculateAge(birthDate: string | null, endDate: string | null): number | null {
+  if (!birthDate) return null;
+  const [birthYear, birthMonth, birthDay] = birthDate.slice(0, 10).split("-").map(Number);
+  const [endYear, endMonth, endDay] = endDate
+    ? endDate.slice(0, 10).split("-").map(Number)
+    : (() => {
+        const now = new Date();
+        return [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+      })();
+  let age = endYear - birthYear;
+  if (endMonth < birthMonth || (endMonth === birthMonth && endDay < birthDay)) {
+    age--;
+  }
+  return age;
+}

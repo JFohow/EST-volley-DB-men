@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import MultiSelect from "@/components/ui/multi-select";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
-import { formatDateDMY } from "@/lib/format-date";
+import { calculateAge, formatDateDMY } from "@/lib/format-date";
 import { fetchPlayer } from "@/lib/players.queries";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 import { pickStatsRow } from "@/lib/stats-version";
@@ -76,6 +76,7 @@ type PlayerPageData = {
         place_of_birth: string | null;
         birth_county: string | null;
         handedness: string | null;
+        date_of_death: string | null;
     };
     appearances: PlayerAppearance[];
     statsSummary: {
@@ -561,11 +562,7 @@ function PlayerPage() {
         return match?.match_type === "AM" || match?.match_type === "MAM" || match?.match_type === "VM";
     }).length;
 
-    const age = player.birth_date
-        ? Math.floor(
-            (Date.now() - new Date(player.birth_date).getTime()) / (365.25 * 24 * 60 * 60 * 1000),
-        )
-        : null;
+    const age = calculateAge(player.birth_date, player.date_of_death);
 
     const positionLabels: Record<string, string> = {
         SET: "Setter",
@@ -764,14 +761,17 @@ function PlayerPage() {
 
                                     <div>
                                         <div className="text-xs uppercase tracking-widest text-white/50">
-                                            {t("players.birth_date")}
+                                            {player.date_of_death
+                                                ? t("players.birth_and_death_date")
+                                                : t("players.birth_date")}
                                         </div>
                                         <div className="mt-1 flex items-center gap-2">
                                             <Cake className={INFO_ICON_CLASS} aria-hidden />
                                             {player.birth_date
                                                 ? formatDateDMY(player.birth_date)
                                                 : "N/A"}
-                                            {age ? ` (${age})` : ""}
+                                            {player.date_of_death ? ` – ${formatDateDMY(player.date_of_death)}` : ""}
+                                            {age !== null && ` (${age})`}
                                         </div>
                                     </div>
                                 </div>

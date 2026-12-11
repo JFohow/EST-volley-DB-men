@@ -421,6 +421,7 @@ export type Database = {
           birth_county: string | null
           birth_date: string | null
           created_at: string
+          date_of_death: string | null
           first_name: string
           handedness: string | null
           height_cm: number | null
@@ -436,6 +437,7 @@ export type Database = {
           birth_county?: string | null
           birth_date?: string | null
           created_at?: string
+          date_of_death?: string | null
           first_name: string
           handedness?: string | null
           height_cm?: number | null
@@ -451,11 +453,8 @@ export type Database = {
           birth_county?: string | null
           birth_date?: string | null
           created_at?: string
+          date_of_death?: string | null
           first_name?: string
-          handedness?: string | null
-          height_cm?: number | null
-          last_name?: string
-          name_changed_on?: string | null
           place_of_birth?: string | null
           player_id?: number
           position?: string | null
