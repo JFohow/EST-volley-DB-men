@@ -607,6 +607,7 @@ function GameHighsPage() {
     "OFFICIAL",
   );
   const [matchLengthFilter, setMatchLengthFilter] = useState<3 | 4 | 5>(5);
+  const [resultFilter, setResultFilter] = useState<"ALL" | "WIN" | "LOSS">("ALL");
   const [selectedYear, setSelectedYear] = useState<string[]>(["all"]);
   const [selectedCompetition, setSelectedCompetition] = useState<string[]>(["all"]);
   const [selectedOpponent, setSelectedOpponent] = useState<string[]>(["all"]);
@@ -649,6 +650,14 @@ function GameHighsPage() {
         return;
       }
 
+      if (resultFilter === "WIN" && !(row.estoniaSets > row.opponentSets)) {
+        return;
+      }
+
+      if (resultFilter === "LOSS" && !(row.estoniaSets < row.opponentSets)) {
+        return;
+      }
+
       if (row.matchSetCount > matchLengthFilter) {
         return;
       }
@@ -688,7 +697,7 @@ function GameHighsPage() {
     });
 
     return Array.from(byAppearance.values());
-  }, [data, matchType, matchLengthFilter]);
+  }, [data, matchType, matchLengthFilter, resultFilter]);
 
   const viewFilteredRows = useMemo(() => {
     if (viewMode === "TEAM") {
@@ -1530,6 +1539,11 @@ function GameHighsPage() {
         direction: "desc" as const,
       },
       {
+        key: "blockPoints",
+        label: isEstonian ? "Blokke (vähim)" : "Blocks (least)",
+        direction: "asc" as const,
+      },
+      {
         key: "serveTotal",
         label: isEstonian ? "Serve" : "Serves",
         direction: "desc" as const,
@@ -1538,6 +1552,11 @@ function GameHighsPage() {
         key: "serveAces",
         label: isEstonian ? "Serviässasid" : "Aces",
         direction: "desc" as const,
+      },
+      {
+        key: "serveAces",
+        label: isEstonian ? "Serviässasid (vähim)" : "Serve Aces (least)",
+        direction: "asc" as const,
       },
       {
         key: "serveAcePct",
@@ -2090,7 +2109,7 @@ function GameHighsPage() {
         })}
       </div>
       <div className="mb-6 text-white">
-        <div className={`grid gap-5 ${viewMode === "PLAYERS" ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+        <div className={`grid gap-5 ${viewMode === "PLAYERS" ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
           <div className="text-center">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
               {t("gameHighs.filters.matchType")}
@@ -2108,6 +2127,32 @@ function GameHighsPage() {
                   onClick={() => setMatchType(option.value as typeof matchType)}
                   className={`h-10 w-full rounded-md border px-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
                     matchType === option.value
+                      ? "border-estonia-blue bg-estonia-blue text-white"
+                      : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="text-center">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
+              {isEstonian ? "Mängu tulemus" : "Result"}
+            </div>
+            <div className="mx-auto grid w-full max-w-[440px] grid-cols-3 gap-2">
+              {[
+                { value: "ALL", label: isEstonian ? "Kõik" : "All" },
+                { value: "WIN", label: isEstonian ? "Võit" : "Win" },
+                { value: "LOSS", label: isEstonian ? "Kaotus" : "Loss" },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setResultFilter(option.value as typeof resultFilter)}
+                  className={`h-10 w-full rounded-md border px-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
+                    resultFilter === option.value
                       ? "border-estonia-blue bg-estonia-blue text-white"
                       : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
                   }`}

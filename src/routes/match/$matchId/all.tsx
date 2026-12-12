@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getAttackErrorsCombined, hasCombinedAttackErrors } from "@/lib/attack-errors";
+import { getCountryFlag } from "@/lib/country-flags";
 import { matchOptions } from "@/lib/match-stats.queries";
 import { UnknownStat } from "@/components/unknown-stat";
 import { getUnavailableStatSet, isStatBaseZero, isStatUnavailable } from "@/lib/match-unavailable-stats";
@@ -35,42 +36,6 @@ function MatchStatsAllPage() {
     const estoniaLabel = t("common.estonia");
     const sourceUrl = getStatsUrl(match);
     const matchSources = getMatchSources(match);
-
-    const getCountryFlag = (country: string | null | undefined) => {
-        const normalized = (country ?? "").trim().toLowerCase();
-        const map: Record<string, string> = {
-            estonia: "🇪🇪",
-            finland: "🇫🇮",
-            belgium: "🇧🇪",
-            france: "🇫🇷",
-            italy: "🇮🇹",
-            spain: "🇪🇸",
-            germany: "🇩🇪",
-            poland: "🇵🇱",
-            portugal: "🇵🇹",
-            netherlands: "🇳🇱",
-            brazil: "🇧🇷",
-            serbia: "🇷🇸",
-            slovenia: "🇸🇮",
-            turkey: "🇹🇷",
-            latvia: "🇱🇻",
-            lithuania: "🇱🇹",
-            greece: "🇬🇷",
-            croatia: "🇭🇷",
-            montenegro: "🇲🇪",
-            usa: "🇺🇸",
-            "united states": "🇺🇸",
-            uk: "🇬🇧",
-            "united kingdom": "🇬🇧",
-            sweden: "🇸🇪",
-            switzerland: "🇨🇭",
-            norway: "🇳🇴",
-            denmark: "🇩🇰",
-            "czech republic": "🇨🇿",
-            slovakia: "🇸🇰",
-        };
-        return map[normalized] ?? "🌍";
-    };
 
     const setsInOrder = [...(match.match_sets ?? [])].sort(bySetNumber);
     const officialSetScores = setsInOrder

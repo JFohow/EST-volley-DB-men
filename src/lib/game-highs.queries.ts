@@ -49,6 +49,8 @@ export type GameHighRow = {
   hasAdditionalSets: boolean;
   matchDate: string;
   score: string;
+  estoniaSets: number;
+  opponentSets: number;
   vm: boolean | null;
   am: boolean | null;
   mam: boolean | null;
@@ -417,6 +419,8 @@ async function fetchGameHighs(): Promise<GameHighRow[]> {
         hasAdditionalSets: match.has_additional_sets,
         matchDate: match.match_date,
         score: `${match.estonia_sets}-${match.opponent_sets}`,
+        estoniaSets: match.estonia_sets,
+        opponentSets: match.opponent_sets,
         vm: match.vm,
         am: match.am,
         mam: match.mam,
