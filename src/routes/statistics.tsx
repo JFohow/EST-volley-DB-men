@@ -424,8 +424,8 @@ function StatisticsPage() {
     }
 
     return (
-        <main className="mx-auto max-w-[1480px] px-4 py-8 sm:px-6 sm:py-10 lg:px-14">
-            <div className="mb-6 text-white">
+        <main className="mx-auto max-w-[1480px] px-4 py-4 sm:px-6 sm:py-5 lg:px-14">
+            <div className="mb-4 text-white">
                 <div className="mx-auto mb-5 grid w-full max-w-[520px] grid-cols-2 gap-2">
                     <button
                         type="button"

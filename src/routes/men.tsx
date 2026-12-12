@@ -653,8 +653,8 @@ function HomePage() {
   return (
     <div className="min-h-screen text-slate-900" style={HOME_HERO_BACKGROUND}>
       <section className="relative overflow-hidden text-white">
-        <div className="relative mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8 lg:flex-row lg:items-stretch lg:justify-between">
-          <div className="min-w-0 p-5 lg:flex-1">{blocks.title}</div>
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-4 px-4 py-3 sm:px-6 sm:py-4 lg:flex-row lg:items-stretch lg:justify-between">
+          <div className="min-w-0 px-5 py-2 lg:flex-1">{blocks.title}</div>
           <div className="w-full lg:w-[30rem] lg:shrink-0">{blocks.counter}</div>
         </div>
       </section>
@@ -767,13 +767,11 @@ function LeaderPanel({ title, leaders }: { title: string; leaders: RotatingLeade
           <p className="mt-3 text-center text-xs font-bold uppercase tracking-wide text-sky-200">
             {stripTrailingPeriod(active.title)}
           </p>
-          <div className="mt-2 flex flex-1 items-center justify-between gap-4">
-            <div className="min-w-0">
-              <h4 className="break-words text-2xl font-bold uppercase leading-tight text-white">
-                {active.row.name}
-              </h4>
-            </div>
-            <div className="shrink-0 font-display text-5xl leading-none text-white">
+          <div className="mt-2 flex flex-1 flex-col items-center justify-center gap-2 text-center">
+            <h4 className="w-full truncate text-xl font-bold uppercase leading-tight text-white">
+              {active.row.name}
+            </h4>
+            <div className="font-display text-5xl leading-none text-white">
               {formatLeaderValue(active.value, active.isPercent)}
             </div>
           </div>

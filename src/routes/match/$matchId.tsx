@@ -386,26 +386,26 @@ function MatchStatsPage() {
         <div className="text-slate-900">
             <div className="mx-auto max-w-7xl px-6 py-10">
                 {/* Match Header */}
-                <div className="relative overflow-hidden rounded-2xl bg-[#0b1f3a] text-white shadow-lg">
+                <div className="relative rounded-2xl bg-[#0b1f3a] text-white shadow-lg">
                     <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-cover bg-right"
+                        className="absolute inset-0 rounded-2xl bg-cover bg-right"
                         style={{ backgroundImage: "url(/match-header-bg.jpg)" }}
                     />
                     <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-br from-[#0b1f3a]/40 via-[#0f2a52]/20 to-[#13315c]/40"
+                        className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#0b1f3a]/40 via-[#0f2a52]/20 to-[#13315c]/40"
                     />
 
-                    <div className="relative flex items-center justify-between gap-6 px-8 pb-6 pt-8">
-                        <div className="flex-shrink-0 text-center">
+                    <div className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-6 px-8 pb-6 pt-8">
+                        <div className="justify-self-start text-center">
                             <div className="text-[4.5rem] leading-none drop-shadow-lg md:text-[7rem]">
                                 {getCountryFlag("Estonia")}
                             </div>
                             <p className="mt-3 text-lg font-bold uppercase tracking-wide">{estoniaLabel}</p>
                         </div>
 
-                        <div className="flex-1 text-center">
+                        <div className="min-w-0 text-center">
                             {competition && (
                                 <p className="text-sm font-semibold uppercase tracking-widest text-sky-200">
                                     {competition}
@@ -448,15 +448,23 @@ function MatchStatsPage() {
                             )}
                         </div>
 
-                        <div className="flex-shrink-0 text-center">
-                            <div className="text-[4.5rem] leading-none drop-shadow-lg md:text-[7rem]">
-                                {getCountryFlag(match.opponent_en ?? match.opponent)}
-                            </div>
+                        <div className="justify-self-end text-center">
+                            {data.opponentLogoUrl ? (
+                                <img
+                                    src={data.opponentLogoUrl}
+                                    alt={opponent}
+                                    className="mx-auto h-[4.5rem] w-auto object-contain drop-shadow-lg md:h-[7rem]"
+                                />
+                            ) : (
+                                <div className="text-[4.5rem] leading-none drop-shadow-lg md:text-[7rem]">
+                                    {getCountryFlag(match.opponent_en ?? match.opponent)}
+                                </div>
+                            )}
                             <p className="mt-3 text-lg font-bold uppercase tracking-wide">{opponent}</p>
                         </div>
                     </div>
 
-                    <div className="relative flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-white/10 bg-black/20 px-8 py-4 text-sm text-slate-200">
+                    <div className="relative flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-b-2xl border-t border-white/10 bg-black/20 px-8 py-4 text-sm text-slate-200">
                         <span className="inline-flex items-center gap-2">
                             <Calendar className="h-4 w-4 text-sky-300" aria-hidden="true" />
                             {new Date(match.match_date).toLocaleDateString(currentLanguage === "et" ? "et-EE" : "en-GB", {
@@ -522,7 +530,7 @@ function MatchStatsPage() {
                                         aria-hidden="true"
                                     />
                                 </summary>
-                                <div className="absolute left-1/2 z-10 mt-2 min-w-40 -translate-x-1/2 rounded-lg border border-white/15 bg-[#0b1f3a] py-1 shadow-lg">
+                                <div className="absolute left-1/2 z-50 mt-2 min-w-40 -translate-x-1/2 rounded-lg border border-white/15 bg-[#0b1f3a] py-1 shadow-lg">
                                     {matchSources.map((source) => (
                                         <a
                                             key={source.number}

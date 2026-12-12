@@ -70,7 +70,7 @@ function CoachesPage() {
                                 <div className="grid grid-cols-16 px-6 pt-4 text-[10px] font-bold uppercase tracking-widest">
                                     <div className="col-span-4" />
 
-                                    <div className="col-span-4 text-center text-white">
+                                    <div className="col-span-4 text-center text-white/55">
                                         {t("common.official")}
                                     </div>
 

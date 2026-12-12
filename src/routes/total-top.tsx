@@ -1083,7 +1083,7 @@ function TotalTopPage() {
 
                 return {
                     ...item,
-                    rankLabel: `#${previousRank}`,
+                    rankLabel: `${previousRank}`,
                 };
             });
 
@@ -1144,8 +1144,8 @@ function TotalTopPage() {
     };
 
     return (
-        <main className="mx-auto w-full max-w-[1400px] px-6 py-10 text-slate-900">
-            <div className="mb-6 text-white">
+        <main className="mx-auto w-full max-w-[1400px] px-6 py-4 text-slate-900">
+            <div className="mb-4 text-white">
                 <div className="mx-auto mb-5 grid w-full max-w-[520px] grid-cols-2 gap-2">
                     <button
                         type="button"

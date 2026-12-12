@@ -61,6 +61,7 @@ export type MatchDetailsWithPlayers = {
     players: PlayerMatchStats[];
     teamTotals: Record<string, number | null>;
     hasTeamTotalRow: boolean;
+    opponentLogoUrl: string | null;
 };
 
 const MATCH_TEAM_TOTAL_COLUMNS = [
@@ -174,6 +175,22 @@ export function matchOptions(matchId: number) {
             });
 
 
+            // Clubs without a flag can have a logo. The clubs table is not in the generated types yet,
+            // and a lookup failure must not break the match page.
+            const clubsTable = supabase as unknown as {
+                from: (table: string) => {
+                    select: (columns: string) => {
+                        eq: (column: string, value: string) => {
+                            maybeSingle: () => Promise<{ data: { logo_url: string | null } | null; error: unknown }>;
+                        };
+                    };
+                };
+            };
+            const clubResult = match.opponent
+                ? await clubsTable.from("clubs").select("logo_url").eq("name", match.opponent).maybeSingle()
+                : { data: null, error: null };
+            const opponentLogoUrl = clubResult.error ? null : (clubResult.data?.logo_url ?? null);
+
             const unavailableStats = getUnavailableStatSet(match.match_unavailable_stats);
             // Shirt number first (missing last), then alphabetically by first name, so matches
             // without shirt numbers are listed by first name.
@@ -211,6 +228,7 @@ export function matchOptions(matchId: number) {
                 players: playersWithMaskedStats,
                 teamTotals,
                 hasTeamTotalRow: teamTotalRow != null,
+                opponentLogoUrl,
             } as MatchDetailsWithPlayers;
         },
     });

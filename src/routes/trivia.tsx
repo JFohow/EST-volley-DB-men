@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useMemo, useState } from "react";
 import MultiSelect from "@/components/ui/multi-select";
 import { formatDateDMY } from "@/lib/format-date";
 import {
@@ -119,18 +119,6 @@ function TriviaPage() {
     const [competitions, setCompetitions] = useState<string[]>([]);
     const [opponents, setOpponents] = useState<string[]>([]);
     const [expandedSection, setExpandedSection] = useState<string | null>(null);
-    const [navHeight, setNavHeight] = useState(0);
-
-    useEffect(() => {
-        const nav = document.querySelector("nav");
-        if (!nav) return;
-        const updateNavHeight = () => setNavHeight(nav.getBoundingClientRect().height);
-        updateNavHeight();
-        const observer = new ResizeObserver(updateNavHeight);
-        observer.observe(nav);
-        return () => observer.disconnect();
-    }, []);
-
     const isEstonian = i18n.language?.startsWith("et") ?? false;
 
     const text: TriviaText = isEstonian
@@ -584,10 +572,10 @@ function TriviaPage() {
     ];
 
     return (
-        <main className="mx-auto w-full max-w-[1400px] px-6 py-10 text-slate-900">
+        <main className="mx-auto w-full max-w-[1400px] px-6 py-4 text-slate-900">
             <div
-                style={{ top: navHeight, ...HOME_HERO_BACKGROUND }}
-                className="sticky z-30 mb-6 text-white"
+                style={HOME_HERO_BACKGROUND}
+                className="mb-4 text-white"
             >
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,440px)_minmax(0,440px)] lg:justify-center lg:gap-16">
                     <FilterGroup label={text.matchType}>
