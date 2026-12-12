@@ -16,3 +16,11 @@ export function pickStatsRow<T extends { stats_version?: string | null }>(
     null
   );
 }
+
+// Exact lookup only: team totals are never taken from the other stats version.
+export function getByStatsVersion<T>(
+  byVersion: Partial<Record<StatsVersion, T>> | null | undefined,
+  version: StatsVersion,
+): T | null {
+  return byVersion?.[version] ?? null;
+}

@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { matchOptions } from "@/lib/match-stats.queries";
-import { pickStatsRow } from "@/lib/stats-version";
+import { getByStatsVersion, pickStatsRow } from "@/lib/stats-version";
 import { UnknownStat } from "@/components/unknown-stat";
 import { getAttackErrorsCombined, hasCombinedAttackErrors } from "@/lib/attack-errors";
 import { getUnavailableStatSet, isStatBaseZero, isStatUnavailable } from "@/lib/match-unavailable-stats";
@@ -35,8 +35,6 @@ function MatchStatsPage() {
     const match = data.match;
     const players = data.players;
     const unavailableStats = getUnavailableStatSet(match.match_unavailable_stats);
-    const teamTotals: Record<string, number | null> = data.teamTotals ?? {};
-    const hasTeamTotalRow = data.hasTeamTotalRow;
 
     // determine available stats versions across players (e.g. 'ALL', 'AM')
     const availableStatVersions = new Set<string>();
@@ -52,6 +50,15 @@ function MatchStatsPage() {
     const [statsMode, setStatsMode] = useState<"official" | "all">(
         showStatsToggle ? "official" : "all",
     );
+
+    // Team totals are stored per stats version; show the row for the active mode.
+    const activeTeamTotals = getByStatsVersion(
+        data.teamTotalsByVersion,
+        statsMode === "official" ? "AM" : "ALL",
+    );
+    const teamTotals: Record<string, number | null> = activeTeamTotals ?? {};
+    const hasTeamTotalRow = activeTeamTotals != null;
+
     const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
 
     const opponent =
@@ -341,6 +348,8 @@ function MatchStatsPage() {
     });
 
     const getStatValue = (fieldName: string): ReactNode => {
+        // Without a team totals row for the active stats version, totals are unknown rather than player sums.
+        if (!hasTeamTotalRow) return <UnknownStat />;
         // Team attack efficiency is summed from players only when every player's attack input is known.
         if (fieldName === "attack_efficiency" && !hasUnknownPlayerAttack && !isStatUnavailable(fieldName, unavailableStats)) {
             if (!totals.attack_total) return "";

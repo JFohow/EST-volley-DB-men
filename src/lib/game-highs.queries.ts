@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 import { formatSetScore, isKnownSetScore } from "@/lib/set-scores";
+import type { StatsVersion } from "@/lib/stats-version";
 
 export type GameHighRow = {
   appearanceId: number;
@@ -45,6 +46,7 @@ export type GameHighRow = {
   maxSetOpponentPoints: number | null;
   estoniaSetPointsTotal: number | null;
   additionalSetScores: string[];
+  hasAdditionalSets: boolean;
   matchDate: string;
   score: string;
   vm: boolean | null;
@@ -141,6 +143,7 @@ type MatchRow = {
   vm: boolean | null;
   am: boolean | null;
   mam: boolean | null;
+  has_additional_sets: boolean;
   match_unavailable_stats: MatchUnavailableStatRow | MatchUnavailableStatRow[] | null;
 };
 
@@ -252,7 +255,7 @@ async function fetchGameHighs(): Promise<GameHighRow[]> {
   const { data: matchesData, error: matchError } = await supabase
     .from("matches")
     .select(
-      "match_id, match_date, opponent, opponent_en, competition, competition_en, estonia_sets, opponent_sets, vm, am, mam, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)",
+      "match_id, match_date, opponent, opponent_en, competition, competition_en, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)",
     )
     .in("match_id", matchIds);
 
@@ -411,6 +414,7 @@ async function fetchGameHighs(): Promise<GameHighRow[]> {
           ? null
           : (estoniaSetTotalByMatch.get(item.match_id) ?? null),
         additionalSetScores: additionalSetScoresByMatch.get(item.match_id) ?? [],
+        hasAdditionalSets: match.has_additional_sets,
         matchDate: match.match_date,
         score: `${match.estonia_sets}-${match.opponent_sets}`,
         vm: match.vm,
@@ -446,13 +450,16 @@ export const TEAM_TOTAL_STAT_FIELDS = [
 
 export type MatchTeamTotalRow = {
   matchId: number;
+  // null for opp_errors, which is not split by stats version.
+  statsVersion: StatsVersion | null;
   statField: string;
   teamTotal: number | null;
 };
 
 type MatchTeamTotalDbRow = {
   match_id: number;
-  [field: string]: number | null;
+  stats_version: StatsVersion;
+  [field: string]: number | string | null;
 };
 
 async function fetchMatchTeamTotals(): Promise<MatchTeamTotalRow[]> {
@@ -463,8 +470,9 @@ async function fetchMatchTeamTotals(): Promise<MatchTeamTotalRow[]> {
   while (true) {
     const { data, error } = await supabase
       .from("match_team_totals")
-      .select(`match_id, ${TEAM_TOTAL_STAT_FIELDS.join(", ")}`)
+      .select(`match_id, stats_version, ${TEAM_TOTAL_STAT_FIELDS.join(", ")}`)
       .order("match_id", { ascending: true })
+      .order("stats_version", { ascending: true })
       .range(from, from + pageSize - 1);
 
     if (error) throw error;
@@ -475,6 +483,7 @@ async function fetchMatchTeamTotals(): Promise<MatchTeamTotalRow[]> {
         const teamTotal = row[statField];
         rows.push({
           matchId: row.match_id,
+          statsVersion: row.stats_version,
           statField,
           teamTotal: typeof teamTotal === "number" ? teamTotal : null,
         });
@@ -496,7 +505,12 @@ async function fetchMatchTeamTotals(): Promise<MatchTeamTotalRow[]> {
 
   (oppErrorRows ?? []).forEach((row) => {
     if (row.match_id != null && typeof row.opp_errors === "number") {
-      rows.push({ matchId: row.match_id, statField: "opp_errors", teamTotal: row.opp_errors });
+      rows.push({
+        matchId: row.match_id,
+        statsVersion: null,
+        statField: "opp_errors",
+        teamTotal: row.opp_errors,
+      });
     }
   });
 

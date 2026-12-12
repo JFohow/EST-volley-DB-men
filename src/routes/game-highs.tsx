@@ -8,6 +8,7 @@ import {
   TEAM_TOTAL_STAT_FIELDS,
   type GameHighRow,
 } from "@/lib/game-highs.queries";
+import { getByStatsVersion, type StatsVersion } from "@/lib/stats-version";
 import {
   Table,
   TableBody,
@@ -580,17 +581,20 @@ function GameHighsPage() {
   const { data } = useSuspenseQuery(gameHighsOptions());
   const { data: teamTotalRows } = useSuspenseQuery(matchTeamTotalsOptions());
   const { teamTotalsByMatch, oppErrorsByMatch } = useMemo(() => {
-    // A match is present in teamTotalsByMatch only if it has a match_team_totals row.
-    const teamTotals = new Map<number, Map<string, number | null>>();
+    // Team totals are kept per stats version. A match is present only if it has a match_team_totals row.
+    const teamTotals = new Map<number, Partial<Record<StatsVersion, Map<string, number | null>>>>();
     const oppErrors = new Map<number, number>();
     for (const row of teamTotalRows) {
       if (row.statField === "opp_errors") {
         if (row.teamTotal != null) oppErrors.set(row.matchId, row.teamTotal);
         continue;
       }
-      const stats = teamTotals.get(row.matchId) ?? new Map<string, number | null>();
+      if (row.statsVersion == null) continue;
+      const byVersion = teamTotals.get(row.matchId) ?? {};
+      const stats = byVersion[row.statsVersion] ?? new Map<string, number | null>();
       stats.set(row.statField, row.teamTotal);
-      teamTotals.set(row.matchId, stats);
+      byVersion[row.statsVersion] = stats;
+      teamTotals.set(row.matchId, byVersion);
     }
     return { teamTotalsByMatch: teamTotals, oppErrorsByMatch: oppErrors };
   }, [teamTotalRows]);
@@ -1292,6 +1296,7 @@ function GameHighsPage() {
       maxSetOpponentPoints: number | null;
       estoniaSetPointsTotal: number | null;
       additionalSetScores: string[];
+      hasAdditionalSets: boolean;
       points: number;
       breakPoints: number;
       plusMinus: number;
@@ -1330,6 +1335,7 @@ function GameHighsPage() {
         maxSetOpponentPoints: row.maxSetOpponentPoints,
         estoniaSetPointsTotal: row.estoniaSetPointsTotal,
         additionalSetScores: row.additionalSetScores,
+        hasAdditionalSets: row.hasAdditionalSets,
         points: 0,
         breakPoints: 0,
         plusMinus: 0,
@@ -1391,68 +1397,38 @@ function GameHighsPage() {
       teamByMatch.set(row.matchId, current);
     });
 
-    const teamMatches = Array.from(teamByMatch.values()).map((match) => {
-      const teamTotals = teamTotalsByMatch.get(match.matchId);
-      // When a match_team_totals row exists it is authoritative: a null there means unavailable,
-      // and player sums are not used as a fallback.
-      const unavailable = new Set<string>(teamTotals ? [] : match.unavailableStats);
-      if (teamTotals) {
-        TEAM_TOTAL_STAT_FIELDS.forEach((field) => {
-          if (teamTotals.get(field) == null) unavailable.add(field);
-        });
-      } else if (match.unavailableStats.size > 0) {
-        TEAM_TOTAL_STAT_FIELDS.forEach((field) => unavailable.add(field));
-      }
+    // Like the match page: AM team totals exist only for matches with additional sets; others use ALL.
+    // Only matches with a match_team_totals row for that version count as team results.
+    const teamMatches = Array.from(teamByMatch.values()).flatMap((match) => {
+      const teamStatsVersion: StatsVersion =
+        matchType === "OFFICIAL" && match.hasAdditionalSets ? "AM" : "ALL";
+      const teamTotals = getByStatsVersion(teamTotalsByMatch.get(match.matchId), teamStatsVersion);
+      if (!teamTotals) return [];
+      // A null in match_team_totals means unavailable; player sums are not used as a fallback.
+      const unavailable = new Set<string>();
+      TEAM_TOTAL_STAT_FIELDS.forEach((field) => {
+        if (teamTotals.get(field) == null) unavailable.add(field);
+      });
 
-      const teamValue = (field: string): number | null => teamTotals?.get(field) ?? null;
-      const value = (field: string, playerSum: number): number | null =>
-        teamTotals ? teamValue(field) : playerSum;
+      const teamValue = (field: string): number | null => teamTotals.get(field) ?? null;
+            const points = teamValue("points");
+      const breakPoints = teamValue("break_points");
+      const plusMinus = teamValue("plus_minus");
+      const serveTotal = teamValue("serve_total");
+      const serveAces = teamValue("serve_aces");
+      const serveErrors = teamValue("serve_errors");
+      const receptionTotal = teamValue("reception_total");
+      const receptionErrors = teamValue("reception_errors");
+      const attackTotal = teamValue("attack_total");
+      const attackErrors = teamValue("attack_errors");
+      const attackErrorsCombined = teamValue("attack_errors_combined");
+      const attackBlocked = teamValue("attack_blocked");
+      const attackKills = teamValue("attack_kills");
+      const blockPoints = teamValue("block_points");
 
-      const points = value("points", match.points);
-      const breakPoints = value("break_points", match.breakPoints);
-      const plusMinus = teamTotals
-        ? teamValue("plus_minus")
-        : match.plusMinusCount > 0
-          ? match.plusMinus
-          : null;
-      const serveTotal = value("serve_total", match.serveTotal);
-      const serveAces = value("serve_aces", match.serveAces);
-      const serveErrors = value("serve_errors", match.serveErrors);
-      const receptionTotal = value("reception_total", match.receptionTotal);
-      const receptionErrors = value("reception_errors", match.receptionErrors);
-      const attackTotal = value("attack_total", match.attackTotal);
-      const attackErrors = value("attack_errors", match.attackErrors);
-      const attackErrorsCombined = value("attack_errors_combined", match.attackErrorsCombined);
-      const attackBlocked = value("attack_blocked", match.attackBlocked);
-      const attackKills = value("attack_kills", match.attackKills);
-      const blockPoints = value("block_points", match.blockPoints);
-
-      const derivedReceptionPositivePct =
-        match.receptionTotal > 0
-          ? (match.receptionPositiveCount / match.receptionTotal) * 100
-          : null;
-      const derivedReceptionExcellentPct =
-        match.receptionTotal > 0
-          ? (match.receptionExcellentCount / match.receptionTotal) * 100
-          : null;
-
-      const receptionPositivePct = teamTotals
-        ? teamValue("reception_positive_pct")
-        : unavailable.has("reception_total") || unavailable.has("reception_positive_pct")
-          ? null
-          : derivedReceptionPositivePct;
-      const receptionExcellentPct = teamTotals
-        ? teamValue("reception_excellent_pct")
-        : unavailable.has("reception_total") || unavailable.has("reception_excellent_pct")
-          ? null
-          : derivedReceptionExcellentPct;
-      const attackKillPct = teamTotals
-        ? teamValue("attack_kill_pct")
-        : !unavailable.has("attack_total") &&
-            !unavailable.has("attack_kills") &&
-            match.attackTotal > 0
-          ? (match.attackKills / match.attackTotal) * 100
-          : null;
+      const receptionPositivePct = teamValue("reception_positive_pct");
+      const receptionExcellentPct = teamValue("reception_excellent_pct");
+      const attackKillPct = teamValue("attack_kill_pct");
       const attackEfficiency =
         !unavailable.has("attack_total") &&
         !unavailable.has("attack_kills") &&
@@ -1512,11 +1488,7 @@ function GameHighsPage() {
         receptionExcellentPct,
         attackKillPct,
         attackEfficiency,
-        oppErrors: teamTotals
-          ? (oppErrorsByMatch.get(match.matchId) ?? null)
-          : !unavailable.has("points") && match.estoniaSetPointsTotal != null
-            ? match.estoniaSetPointsTotal - match.points
-            : null,
+        oppErrors: oppErrorsByMatch.get(match.matchId) ?? null,
         serveAcePct,
         serveErrorPct,
         errorsPerAce,
@@ -2001,6 +1973,7 @@ function GameHighsPage() {
     showAdditionalSetsInScore,
     teamTotalsByMatch,
     oppErrorsByMatch,
+    matchType,
   ]);
 
   const gameHighBlockLabels: Record<GameHighBlock, string> = {

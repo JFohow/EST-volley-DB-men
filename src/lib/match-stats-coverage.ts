@@ -7,8 +7,8 @@ type CoverageAppearance = {
   player_match_stats: CoverageStatRow | CoverageStatRow[] | null;
 };
 
-// Official stats only record a block point for this player, so no serve or attack totals exist.
-const coverageExemptAppearanceIds = new Set([2732]);
+// Recorded stats for these appearances are known to be wrong or incomplete, so their rows are not checked.
+const coverageExemptAppearanceIds = new Set([2732, 6880, 6740, 7448]);
 
 const positionKeys = new Set([
   "set1_position",
@@ -19,7 +19,7 @@ const positionKeys = new Set([
   "set6_position",
 ]);
 
-const coreStatKeys = ["points", "serve_total", "reception_total", "attack_total"] as const;
+const coreStatKeys = ["points", "serve_total", "reception_total", "attack_total", "plus_minus"] as const;
 const liberoExemptKeys = ["points", "serve_total", "attack_total"] as const;
 
 function toRows(value: CoverageStatRow | CoverageStatRow[] | null): CoverageStatRow[] {

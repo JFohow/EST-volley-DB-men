@@ -5,6 +5,7 @@ import {
     maskUnavailableStatValues,
     type UnavailableStatField,
 } from "@/lib/match-unavailable-stats";
+import type { StatsVersion } from "@/lib/stats-version";
 
 export type MatchDetails = Awaited<
     ReturnType<
@@ -59,8 +60,7 @@ export type PlayerMatchStats = {
 export type MatchDetailsWithPlayers = {
     match: any;
     players: PlayerMatchStats[];
-    teamTotals: Record<string, number | null>;
-    hasTeamTotalRow: boolean;
+    teamTotalsByVersion: Partial<Record<StatsVersion, Record<string, number | null>>>;
     opponentLogoUrl: string | null;
 };
 
@@ -158,20 +158,27 @@ export function matchOptions(matchId: number) {
                 throw appearanceError;
             }
 
-            const { data: teamTotalRow, error: teamTotalError } = await supabase
+            const { data: teamTotalRows, error: teamTotalError } = await supabase
                 .from("match_team_totals")
-                .select(MATCH_TEAM_TOTAL_COLUMNS)
-                .eq("match_id", matchId)
-                .maybeSingle();
+                .select(`stats_version, ${MATCH_TEAM_TOTAL_COLUMNS}`)
+                .eq("match_id", matchId);
 
             if (teamTotalError) {
                 throw teamTotalError;
             }
 
             // A team totals row is authoritative for every column it holds, so nulls are kept.
-            const teamTotals: Record<string, number | null> = {};
-            Object.entries(teamTotalRow ?? {}).forEach(([field, value]) => {
-                teamTotals[field] = typeof value === "number" ? value : null;
+            // Each stats version has its own row.
+            const teamTotalsByVersion: Partial<Record<StatsVersion, Record<string, number | null>>> = {};
+            (teamTotalRows ?? []).forEach((row) => {
+                const { stats_version, ...fields } = row as unknown as {
+                    stats_version: StatsVersion;
+                } & Record<string, unknown>;
+                const teamTotals: Record<string, number | null> = {};
+                Object.entries(fields).forEach(([field, value]) => {
+                    teamTotals[field] = typeof value === "number" ? value : null;
+                });
+                teamTotalsByVersion[stats_version] = teamTotals;
             });
 
 
@@ -226,8 +233,7 @@ export function matchOptions(matchId: number) {
             return {
                 match,
                 players: playersWithMaskedStats,
-                teamTotals,
-                hasTeamTotalRow: teamTotalRow != null,
+                teamTotalsByVersion,
                 opponentLogoUrl,
             } as MatchDetailsWithPlayers;
         },
