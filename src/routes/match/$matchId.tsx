@@ -400,17 +400,7 @@ export function MatchStatsPage({ matchId, source = "men" }: { matchId: number; s
         <div className="text-slate-900">
             <div className="mx-auto max-w-7xl px-6 py-10">
                 {/* Match Header */}
-                <div className="relative rounded-2xl bg-[#0b1f3a] text-white shadow-lg">
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-2xl bg-cover bg-right"
-                        style={{ backgroundImage: "url(/match-header-bg.jpg)" }}
-                    />
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#0b1f3a]/40 via-[#0f2a52]/20 to-[#13315c]/40"
-                    />
-
+                <div className="relative rounded-2xl text-white">
                     <div className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-6 px-8 pb-6 pt-8">
                         <div className="justify-self-start text-center">
                             <div className="text-[4.5rem] leading-none drop-shadow-lg md:text-[7rem]">

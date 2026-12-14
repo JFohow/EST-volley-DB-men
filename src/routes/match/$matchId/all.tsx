@@ -268,11 +268,11 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
     return (
         <div className="text-slate-900">
             <div className="mx-auto max-w-7xl px-6 py-10">
-                <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+                <div className="p-8 text-white">
                     <div className="flex items-center justify-between gap-6">
                         <div className="flex-shrink-0">
                             <div className="text-[5rem] leading-none">{getCountryFlag("Estonia")}</div>
-                            <p className="mt-2 text-center text-base font-semibold text-slate-700">
+                            <p className="mt-2 text-center text-base font-semibold text-white/90">
                                 {estoniaLabel}
                             </p>
                         </div>
@@ -283,20 +283,20 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
                             </h1>
 
                             {officialSetScores && (
-                                <div className="mt-2 text-sm font-mono text-slate-700">{officialSetScores}</div>
+                                <div className="mt-2 text-sm font-mono text-white/90">{officialSetScores}</div>
                             )}
 
                             {unavailableStats.size > 0 && (
-                                <p className="mt-1 text-xs font-semibold text-amber-700">
+                                <p className="mt-1 text-xs font-semibold text-amber-300">
                                     {t("matches.partialStatisticsNotice")}
                                 </p>
                             )}
 
                             {additionalSetScores && (
-                                <div className="mt-1 text-xs italic text-amber-600">+ {additionalSetScores}</div>
+                                <div className="mt-1 text-xs italic text-amber-300">+ {additionalSetScores}</div>
                             )}
 
-                            <p className="mt-4 text-sm font-semibold text-slate-700">
+                            <p className="mt-4 text-sm font-semibold text-white/90">
                                 {new Date(match.match_date).toLocaleDateString("en-GB", {
                                     day: "2-digit",
                                     month: "long",
@@ -304,12 +304,12 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
                                 })}
                             </p>
 
-                            <p className="mt-2 text-sm text-slate-600">{competition}</p>
+                            <p className="mt-2 text-sm text-white/70">{competition}</p>
 
-                            {city && <p className="text-sm text-slate-500">📍 {city}</p>}
+                            {city && <p className="text-sm text-white/60">📍 {city}</p>}
 
                             {officialSetScores && (
-                                <div className="mt-4 text-sm font-mono text-slate-700">{officialSetScores}</div>
+                                <div className="mt-4 text-sm font-mono text-white/90">{officialSetScores}</div>
                             )}
 
                             {
@@ -319,18 +319,18 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
                                             href={sourceUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center text-estonia-blue hover:text-estonia-dark"
+                                            className="inline-flex items-center text-sky-300 hover:text-white"
                                         >
                                             📊 {t("matches.sourceLink")}
                                             <span className="ml-1">↗</span>
                                         </a>
                                     ) : (
-                                        <span className="inline-flex items-center text-slate-500">
+                                        <span className="inline-flex items-center text-white/60">
                                             📊 {t("matches.sourceLink")}: N/A
                                         </span>
                                     )}
                                     {matchSources.length > 0 && (
-                                        <div className="mt-1 text-slate-600">
+                                        <div className="mt-1 text-white/70">
                                             {t("matches.sourcesLabel")}{" "}
                                             {matchSources.map((source, index) => (
                                                 <span key={source.number}>
@@ -339,7 +339,7 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
                                                         href={source.url}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="text-estonia-blue hover:text-estonia-dark"
+                                                        className="text-sky-300 hover:text-white"
                                                     >
                                                         [{source.number}]
                                                     </a>

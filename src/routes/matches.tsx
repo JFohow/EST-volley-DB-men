@@ -598,21 +598,18 @@ function MatchRow({
             {match.estonia_sets}–{match.opponent_sets}
           </a>
 
-          {officialSetScores ? (
-            <div className="mt-1 text-xs font-medium text-white/80">{officialSetScores}</div>
-          ) : null}
-
-          {matchType === "ALL" && hasAdditionalSets && (
-            <div className="mt-1 text-center text-[10px] italic text-amber-300">
-              <span className="font-medium">
-                {t("matches.additional_set", {
-                  count: match.additional_sets_count,
-                })}
-              </span>
-              {": "}
-              <span>{additionalSetScores}</span>
+          {officialSetScores || (matchType === "ALL" && hasAdditionalSets) ? (
+            <div className="mt-1 text-xs font-medium text-white/80">
+              {officialSetScores}
+              {matchType === "ALL" && hasAdditionalSets && (
+                <span
+                  className={`text-amber-300 ${officialSetScores ? "ml-2 border-l-2 border-amber-300 pl-2" : ""}`}
+                >
+                  {additionalSetScores}
+                </span>
+              )}
             </div>
-          )}
+          ) : null}
         </div>
       </div>
 
