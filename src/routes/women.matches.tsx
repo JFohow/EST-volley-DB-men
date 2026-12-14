@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { allMatchesOptions } from "@/lib/matches.queries";
 import { MatchesError, MatchesPage } from "@/routes/matches";
+import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
 
 export const Route = createFileRoute("/women/matches")({
   head: () => ({
@@ -14,6 +15,10 @@ export const Route = createFileRoute("/women/matches")({
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(allMatchesOptions("women")),
-  component: () => <MatchesPage source="women" />,
+  component: () => (
+    <div className="min-h-full" style={HOME_HERO_BACKGROUND}>
+      <MatchesPage source="women" />
+    </div>
+  ),
   errorComponent: MatchesError,
 });
