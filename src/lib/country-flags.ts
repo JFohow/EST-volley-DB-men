@@ -86,6 +86,15 @@ export function getCountryFlag(country: string | null | undefined): string {
     "hungary b (juniors)": "🇭🇺",
     "kazakhstan b": "🇰🇿",
     "latvia (juniors)": "🇱🇻",
+    "belarus (jun)": "🇧🇾",
+    "finland (jun)": "🇫🇮",
+    "latvia (jun)": "🇱🇻",
+    "bosnia & herzegovina": "🇧🇦",
+    "the netherlands": "🇳🇱",
+    czechoslovakia: "🇨🇿",
+    iceland: "🇮🇸",
+    moldova: "🇲🇩",
+    norra: "🇳🇴",
   };
   return map[normalized] ?? "🌍";
 }
