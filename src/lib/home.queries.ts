@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getMatchStatsCoverage, type MatchStatsCoverage } from "@/lib/match-stats-coverage";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 export type RecentMatch = {
@@ -79,10 +80,10 @@ type MatchFlagRow = {
 
 const PAGE_SIZE = 1000;
 
-async function fetchAllMatchFlags() {
+async function fetchAllMatchFlags(db: typeof supabase) {
   const rows: MatchFlagRow[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("matches")
       .select(
         "match_id, am, vm, mam, estonia_sets, opponent_sets, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)",
@@ -96,7 +97,7 @@ async function fetchAllMatchFlags() {
   return rows;
 }
 
-async function fetchAllAppearances() {
+async function fetchAllAppearances(db: typeof supabase) {
   const rows: {
     appearance_id: number;
     player_id: number;
@@ -107,7 +108,7 @@ async function fetchAllAppearances() {
   }[] = [];
   let lastId = 0;
   while (true) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("appearances")
       .select(
         "appearance_id, player_id, sets_played_all, match_id, player_match_stats(points, plus_minus, break_points, serve_total, reception_total, attack_total, attack_kills, block_points, set1_position, set2_position, set3_position, set4_position, set5_position, set6_position)",
@@ -137,17 +138,18 @@ function getWinRate(matches: MatchFlagRow[]): WinRate {
   };
 }
 
-async function fetchHomeSummary(): Promise<HomeSummary> {
-  const matchList = await fetchAllMatchFlags();
+async function fetchHomeSummary(source: "men" | "women"): Promise<HomeSummary> {
+  const db = source === "women" ? womenSupabase : supabase;
+  const matchList = await fetchAllMatchFlags(db);
   const totalMatches = matchList.length;
   const officialMatchList = matchList.filter((match) => match.am === true);
   const officialMatches = officialMatchList.length;
 
   const [playersCount, coachesCount, allApps, sets] = await Promise.all([
-    supabase.from("players").select("*", { count: "exact", head: true }),
-    supabase.from("coaches").select("*", { count: "exact", head: true }),
-    fetchAllAppearances(),
-    supabase.from("match_sets").select("match_set_id", { count: "exact", head: true }),
+    db.from("players").select("*", { count: "exact", head: true }),
+    db.from("coaches").select("*", { count: "exact", head: true }),
+    fetchAllAppearances(db),
+    db.from("match_sets").select("match_set_id", { count: "exact", head: true }),
   ]);
 
   const totalPlayers = playersCount.count ?? 0;
@@ -215,7 +217,7 @@ async function fetchHomeSummary(): Promise<HomeSummary> {
     const sorted = [...agg.entries()].sort((a, b) => b[1].matches - a[1].matches);
     if (sorted.length) {
       const [topId, top] = sorted[0];
-      const { data: p } = await supabase
+      const { data: p } = await db
         .from("players")
         .select("first_name, last_name, position")
         .eq("player_id", topId)
@@ -237,10 +239,10 @@ async function fetchHomeSummary(): Promise<HomeSummary> {
   };
 }
 
-export const homeSummaryOptions = () =>
+export const homeSummaryOptions = (source: "men" | "women" = "men") =>
   queryOptions({
-    queryKey: ["home-summary"],
-    queryFn: () => fetchHomeSummary(),
+    queryKey: ["home-summary", source],
+    queryFn: () => fetchHomeSummary(source),
   });
 
 const MATCH_FILTER_COLUMN: Record<Exclude<MatchFilter, "all">, "am" | "vm" | "mam"> = {
@@ -249,8 +251,13 @@ const MATCH_FILTER_COLUMN: Record<Exclude<MatchFilter, "all">, "am" | "vm" | "ma
   unofficial: "mam",
 };
 
-export async function fetchRecentMatches(filter: MatchFilter, limit = 6): Promise<RecentMatch[]> {
-  let query = supabase
+export async function fetchRecentMatches(
+  filter: MatchFilter,
+  limit = 6,
+  source: "men" | "women" = "men",
+): Promise<RecentMatch[]> {
+  const db = source === "women" ? womenSupabase : supabase;
+  let query = db
     .from("matches")
     .select(
       "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, additional_sets_count, match_sets(set_number, estonia_points, opponent_points)",
@@ -267,9 +274,9 @@ export async function fetchRecentMatches(filter: MatchFilter, limit = 6): Promis
   return (data ?? []) as unknown as RecentMatch[];
 }
 
-export const recentMatchesOptions = (filter: MatchFilter) =>
+export const recentMatchesOptions = (filter: MatchFilter, source: "men" | "women" = "men") =>
   queryOptions({
-    queryKey: ["home-recent-matches", filter],
-    queryFn: () => fetchRecentMatches(filter),
+    queryKey: ["home-recent-matches", source, filter],
+    queryFn: () => fetchRecentMatches(filter, 6, source),
     placeholderData: keepPreviousData,
   });

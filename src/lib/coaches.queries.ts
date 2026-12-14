@@ -1,5 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
+
+export type CoachSource = "men" | "women";
+
+function clientFor(source: CoachSource) {
+    return source === "women" ? womenSupabase : supabase;
+}
 
 export type CoachListItem = {
     coach_id: number;
@@ -17,14 +24,16 @@ export type CoachListItem = {
     allWinPct: number;
 };
 
-async function fetchCoaches(): Promise<CoachListItem[]> {
-    const { data: coaches, error: coachesError } = await supabase
+async function fetchCoaches(source: CoachSource): Promise<CoachListItem[]> {
+    const client = clientFor(source);
+
+    const { data: coaches, error: coachesError } = await client
         .from("coaches")
         .select("*");
 
     if (coachesError) throw coachesError;
 
-    const { data: matches, error: matchesError } = await supabase
+    const { data: matches, error: matchesError } = await client
         .from("matches")
         .select(`
       coach_id,
@@ -91,10 +100,10 @@ async function fetchCoaches(): Promise<CoachListItem[]> {
         .sort((a, b) => b.amMatches - a.amMatches);
 }
 
-export const coachesOptions = () =>
+export const coachesOptions = (source: CoachSource = "men") =>
     queryOptions({
-        queryKey: ["coaches"],
-        queryFn: fetchCoaches,
+        queryKey: ["coaches", source],
+        queryFn: () => fetchCoaches(source),
     });
 
 export type CoachDetails = {
@@ -130,8 +139,10 @@ export type CoachPageData = {
     lastMatchDate: string | null;
 };
 
-async function fetchCoach(coachId: number): Promise<CoachPageData> {
-    const { data: coach, error: coachError } = await supabase
+async function fetchCoach(coachId: number, source: CoachSource): Promise<CoachPageData> {
+    const client = clientFor(source);
+
+    const { data: coach, error: coachError } = await client
         .from("coaches")
         .select("*")
         .eq("coach_id", coachId)
@@ -139,7 +150,7 @@ async function fetchCoach(coachId: number): Promise<CoachPageData> {
 
     if (coachError) throw coachError;
 
-    const { data: matches, error: matchesError } = await supabase
+    const { data: matches, error: matchesError } = await client
         .from("matches")
         .select(`
             match_id,
@@ -172,8 +183,8 @@ async function fetchCoach(coachId: number): Promise<CoachPageData> {
     };
 }
 
-export const coachOptions = (coachId: number) =>
+export const coachOptions = (coachId: number, source: CoachSource = "men") =>
     queryOptions({
-        queryKey: ["coach", coachId],
-        queryFn: () => fetchCoach(coachId),
+        queryKey: ["coach", source, coachId],
+        queryFn: () => fetchCoach(coachId, source),
     });

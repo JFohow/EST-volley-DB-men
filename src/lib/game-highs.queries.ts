@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import type { Database } from "@/integrations/supabase/types";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
@@ -202,12 +203,13 @@ function deriveAttackEfficiency(stats: {
   return ((kills - errorsCombined) / stats.attack_total) * 100;
 }
 
-async function fetchGameHighs(): Promise<GameHighRow[]> {
+async function fetchGameHighs(source: "men" | "women" = "men"): Promise<GameHighRow[]> {
+  const db = source === "women" ? womenSupabase : supabase;
   const pageSize = 1000;
   let lastAppearanceId = 0;
   const allAppearanceRows: GameHighAppearanceRow[] = [];
 
-  const { count: totalAppearanceCount, error: totalAppearanceCountError } = await supabase
+  const { count: totalAppearanceCount, error: totalAppearanceCountError } = await db
     .from("appearances")
     .select("appearance_id, player_match_stats!inner(stats_version)", {
       count: "exact",
@@ -219,7 +221,7 @@ async function fetchGameHighs(): Promise<GameHighRow[]> {
   }
 
   while (true) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("appearances")
       .select(
         `appearance_id, player_position_in_match, match_id, players(player_id, first_name, last_name, position), player_match_stats!inner(stats_version, points, plus_minus, break_points, serve_total, serve_aces, serve_errors, reception_total, reception_errors, reception_positive_pct, reception_excellent_pct, reception_positive, reception_excellent, reception_negative, reception_error_pct, reception_negative_pct, reception_efficiency, attack_total, attack_errors, attack_errors_combined, attack_blocked, attack_kills, attack_kill_pct, attack_efficiency, block_points)`,
@@ -254,7 +256,7 @@ async function fetchGameHighs(): Promise<GameHighRow[]> {
   const appearanceRows = allAppearanceRows;
   const matchIds = [...new Set(appearanceRows.map((item) => item.match_id))];
 
-  const { data: matchesData, error: matchError } = await supabase
+  const { data: matchesData, error: matchError } = await db
     .from("matches")
     .select(
       "match_id, match_date, opponent, opponent_en, competition, competition_en, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)",
@@ -263,7 +265,7 @@ async function fetchGameHighs(): Promise<GameHighRow[]> {
 
   if (matchError) throw matchError;
 
-  const { data: matchSetsData, error: matchSetsError } = await supabase
+  const { data: matchSetsData, error: matchSetsError } = await db
     .from("match_sets")
     .select("match_id, set_number, estonia_points, opponent_points")
     .in("match_id", matchIds);
@@ -466,13 +468,14 @@ type MatchTeamTotalDbRow = {
   [field: string]: number | string | null;
 };
 
-async function fetchMatchTeamTotals(): Promise<MatchTeamTotalRow[]> {
+async function fetchMatchTeamTotals(source: "men" | "women" = "men"): Promise<MatchTeamTotalRow[]> {
+  const db = source === "women" ? womenSupabase : supabase;
   const pageSize = 1000;
   const rows: MatchTeamTotalRow[] = [];
   let from = 0;
 
   while (true) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("match_team_totals")
       .select(`match_id, stats_version, ${TEAM_TOTAL_STAT_FIELDS.join(", ")}`)
       .order("match_id", { ascending: true })
@@ -501,7 +504,7 @@ async function fetchMatchTeamTotals(): Promise<MatchTeamTotalRow[]> {
     from += pageSize;
   }
 
-  const { data: oppErrorRows, error: oppErrorError } = await supabase
+  const { data: oppErrorRows, error: oppErrorError } = await db
     .from("match_opp_errors")
     .select("match_id, opp_errors");
 
@@ -521,14 +524,14 @@ async function fetchMatchTeamTotals(): Promise<MatchTeamTotalRow[]> {
   return rows;
 }
 
-export const gameHighsOptions = () =>
+export const gameHighsOptions = (source: "men" | "women" = "men") =>
   queryOptions({
-    queryKey: ["game-highs"],
-    queryFn: fetchGameHighs,
+    queryKey: ["game-highs", source],
+    queryFn: () => fetchGameHighs(source),
   });
 
-export const matchTeamTotalsOptions = () =>
+export const matchTeamTotalsOptions = (source: "men" | "women" = "men") =>
   queryOptions({
-    queryKey: ["match-team-totals"],
-    queryFn: fetchMatchTeamTotals,
+    queryKey: ["match-team-totals", source],
+    queryFn: () => fetchMatchTeamTotals(source),
   });

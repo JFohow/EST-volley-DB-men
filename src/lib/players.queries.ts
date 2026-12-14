@@ -426,8 +426,10 @@ const playerMatchStatFields = [
     "serve_total",
 ] as const;
 
-export async function fetchPlayer(playerId: number) {
-    const { data: player, error } = await supabase
+export async function fetchPlayer(playerId: number, source: PlayersSource = "men") {
+    const db = source === "women" ? womenSupabase : supabase;
+
+    const { data: player, error } = await db
         .from("players")
         .select("*")
         .eq("player_id", playerId)
@@ -440,7 +442,7 @@ export async function fetchPlayer(playerId: number) {
     if (player.position) {
         const normalizedPosition = player.position.trim();
 
-        const { data: positionRow, error: positionError } = await supabase
+        const { data: positionRow, error: positionError } = await db
             .from("positions")
             .select("position_name, position_name_ee")
             .eq("position", normalizedPosition)
@@ -452,7 +454,7 @@ export async function fetchPlayer(playerId: number) {
             positionDetails = positionRow;
 
             if (!positionDetails && normalizedPosition !== normalizedPosition.toUpperCase()) {
-                const { data: fallbackPositionRow, error: fallbackPositionError } = await supabase
+                const { data: fallbackPositionRow, error: fallbackPositionError } = await db
                     .from("positions")
                     .select("position_name, position_name_ee")
                     .eq("position", normalizedPosition.toUpperCase())
@@ -465,7 +467,7 @@ export async function fetchPlayer(playerId: number) {
         }
     }
 
-    const { data: appearances, error: appError } = await supabase
+    const { data: appearances, error: appError } = await db
         .from("appearances")
         .select(`
       *,
@@ -650,8 +652,8 @@ export async function fetchPlayer(playerId: number) {
     };
 }
 
-export const playerOptions = (playerId: number) =>
+export const playerOptions = (playerId: number, source: PlayersSource = "men") =>
     queryOptions({
-        queryKey: ["player", playerId],
-        queryFn: () => fetchPlayer(playerId),
+        queryKey: ["player", source, playerId],
+        queryFn: () => fetchPlayer(playerId, source),
     });

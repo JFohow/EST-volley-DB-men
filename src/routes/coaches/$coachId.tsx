@@ -4,20 +4,24 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarDays, Flag } from "lucide-react";
 import { getCountryFlag } from "@/lib/country-flags";
-import { coachOptions, type CoachPageData } from "@/lib/coaches.queries";
+import { coachOptions, type CoachPageData, type CoachSource } from "@/lib/coaches.queries";
 
 const INFO_ICON_CLASS = "h-4 w-4 shrink-0 text-[#3988E9]";
 
 export const Route = createFileRoute("/coaches/$coachId")({
-    component: CoachPage,
+    component: CoachPageRoute,
 });
 
-function CoachPage() {
+function CoachPageRoute() {
     const { coachId } = Route.useParams();
+    return <CoachPage coachId={Number(coachId)} />;
+}
+
+export function CoachPage({ coachId, source = "men" }: { coachId: number; source?: CoachSource }) {
     const { t, i18n } = useTranslation();
 
     const { data } = useSuspenseQuery(
-        coachOptions(Number(coachId))
+        coachOptions(coachId, source)
     );
 
     if (!data) {
@@ -67,8 +71,10 @@ function CoachPage() {
                 ? "text-green-300"
                 : "text-red-300";
 
-    const getMatchRoute = (match: typeof matches[number]) =>
-        getMatchType(match) === "MAM" ? "/match/$matchId/all" : "/match/$matchId";
+    const getMatchRoute = (match: typeof matches[number]) => {
+        if (source === "women") return "/women/match/$matchId";
+        return getMatchType(match) === "MAM" ? "/match/$matchId/all" : "/match/$matchId";
+    };
 
     const sortedMatches = useMemo(
         () =>

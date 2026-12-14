@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useMemo, useState } from "react";
 import MultiSelect from "@/components/ui/multi-select";
 import { formatDateDMY } from "@/lib/format-date";
+import { matchPath, useDataSource } from "@/lib/data-source";
 import {
     buildTriviaFilterOptions,
     buildTriviaModeData,
@@ -109,8 +110,9 @@ type TriviaText = {
 
 type TriviaGroupKey = "venue" | "matchPoints" | "setPoints" | "time" | "height" | "shirtNumbers" | "age";
 
-function TriviaPage() {
-    const { data } = useSuspenseQuery(triviaOptions());
+export function TriviaPage() {
+    const source = useDataSource();
+    const { data } = useSuspenseQuery(triviaOptions(source));
     const { i18n, t } = useTranslation();
     const [mode, setMode] = useState<TriviaMode>("official");
     const [era, setEra] = useState<TriviaEra>("25");
@@ -846,6 +848,7 @@ function MatchPointsTable({
     text: TriviaText;
     pointsKey: "estoniaPoints" | "opponentPoints" | "totalPoints";
 }) {
+    const source = useDataSource();
     const pointsHeader =
         pointsKey === "estoniaPoints"
             ? text.estoniaPoints
@@ -875,8 +878,8 @@ function MatchPointsTable({
                             ? row.competition
                             : (row.competitionEn ?? row.competition);
                         const scoreTarget = row.hasAdditionalSets
-                            ? `/match/${row.matchId}/all`
-                            : `/match/${row.matchId}`;
+                            ? matchPath(source, row.matchId, true)
+                            : matchPath(source, row.matchId);
                         const scoreStyle = getScoreStyle(row.estoniaSets, row.opponentSets);
 
                         return (
@@ -919,6 +922,7 @@ function SetsTable({
     text: TriviaText;
     showDuration?: boolean;
 }) {
+    const source = useDataSource();
     return (
         <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm">
@@ -942,8 +946,8 @@ function SetsTable({
                         const scoreStyle = getScoreStyle(row.estoniaSets, row.opponentSets);
                         const setResultStyle = getScoreStyle(row.estoniaPoints, row.opponentPoints);
                         const scoreTarget = row.hasAdditionalSets
-                            ? `/match/${row.matchId}/all`
-                            : `/match/${row.matchId}`;
+                            ? matchPath(source, row.matchId, true)
+                            : matchPath(source, row.matchId);
 
                         return (
                             <tr
@@ -1068,6 +1072,7 @@ function AgeTable({
     isEstonian: boolean;
     text: TriviaText;
 }) {
+    const source = useDataSource();
     return (
         <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
@@ -1084,7 +1089,7 @@ function AgeTable({
                 <tbody>
                     {rows.slice(0, 10).map((row, index) => {
                         const opponent = isEstonian ? row.opponent : (row.opponentEn ?? row.opponent);
-                        const scoreTarget = row.hasAdditionalSets ? `/match/${row.matchId}/all` : `/match/${row.matchId}`;
+                        const scoreTarget = row.hasAdditionalSets ? matchPath(source, row.matchId, true) : matchPath(source, row.matchId);
                         const scoreStyle = getScoreStyle(row.estoniaSets, row.opponentSets);
 
                         return (
@@ -1126,6 +1131,7 @@ function MatchDurationTable({
     isEstonian: boolean;
     text: TriviaText;
 }) {
+    const source = useDataSource();
     return (
         <div className="overflow-x-auto">
             <table className="w-full min-w-[740px] border-collapse text-sm">
@@ -1146,8 +1152,8 @@ function MatchDurationTable({
                             ? row.competition
                             : (row.competitionEn ?? row.competition);
                         const scoreTarget = row.hasAdditionalSets
-                            ? `/match/${row.matchId}/all`
-                            : `/match/${row.matchId}`;
+                            ? matchPath(source, row.matchId, true)
+                            : matchPath(source, row.matchId);
                         const scoreStyle = getScoreStyle(row.estoniaSets, row.opponentSets);
 
                         return (

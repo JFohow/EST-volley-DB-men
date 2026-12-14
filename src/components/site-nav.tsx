@@ -83,7 +83,55 @@ export function SiteNav() {
               {t("nav.players")}
             </Link>
 
-            {isWomen ? null : (
+            {isWomen ? (
+              <>
+                <Link
+                  to="/women/coaches"
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+                >
+                  <ClipboardList className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.coaches")}
+                </Link>
+
+                <Link
+                  to="/women/statistics"
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+                >
+                  <BarChart3 className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.statistics")}
+                </Link>
+
+                <Link
+                  to="/women/game-highs"
+                  search={{ view: "players" }}
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+                >
+                  <Trophy className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.gameRecords")}
+                </Link>
+
+                <Link
+                  to="/women/total-top"
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+                >
+                  <ListOrdered className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.totalTop")}
+                </Link>
+
+                <Link
+                  to="/women/trivia"
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                  activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
+                >
+                  <CircleHelp className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.trivia")}
+                </Link>
+              </>
+            ) : (
               <>
                 <Link
                   to="/coaches"

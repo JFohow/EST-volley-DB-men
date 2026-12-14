@@ -1,35 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
+import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
+import { homeCardConfigOptions } from "@/lib/home-card-config";
+import { homeSummaryOptions, recentMatchesOptions } from "@/lib/home.queries";
+import { gameHighsOptions } from "@/lib/game-highs.queries";
+import { totalTopOptions } from "@/lib/total-top.queries";
+import { HomeError, HomePage } from "@/routes/men";
 
 export const Route = createFileRoute("/women/")({
-  component: WomenHomePage,
+  head: () => ({
+    meta: [
+      { title: "Eesti naiskond — Eesti Võrkpall DB" },
+      {
+        name: "description",
+        content:
+          "Every match. Every set. Every appearance. The searchable historical archive of the Estonia Women's National Volleyball Team.",
+      },
+    ],
+  }),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(homeSummaryOptions("women")),
+      context.queryClient.ensureQueryData(totalTopOptions("women")),
+      context.queryClient.ensureQueryData(gameHighsOptions("women")),
+      context.queryClient.ensureQueryData(homeCardConfigOptions("women")),
+      context.queryClient.ensureQueryData(recentMatchesOptions("official", "women")),
+    ]),
+  component: () => (
+    <div className="min-h-full" style={HOME_HERO_BACKGROUND}>
+      <HomePage source="women" />
+    </div>
+  ),
+  errorComponent: HomeError,
 });
-
-function WomenHomePage() {
-  const { t } = useTranslation();
-
-  const tiles = [t("home.totalMatches"), t("home.totalPlayers")];
-
-  return (
-    <main className="bg-white">
-      <section className="mx-auto max-w-5xl px-4 pb-10 pt-16 text-center sm:pt-24">
-        <h1 className="font-display text-4xl uppercase leading-tight text-estonia-dark sm:text-6xl">
-          {t("preview.women")}
-        </h1>
-        <p className="mt-6 text-lg text-slate-600 sm:text-xl">{t("preview.womenNotice")}</p>
-      </section>
-
-      <section className="mx-auto grid max-w-4xl gap-6 px-4 pb-24 sm:grid-cols-2">
-        {tiles.map((label) => (
-          <div
-            key={label}
-            className="rounded-2xl bg-estonia-dark px-6 py-8 text-center text-white shadow-lg"
-          >
-            <div className="font-display text-5xl">—</div>
-            <div className="mt-2 text-sm font-semibold uppercase tracking-wide">{label}</div>
-          </div>
-        ))}
-      </section>
-    </main>
-  );
-}

@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { playerPath, useDataSource } from "@/lib/data-source";
 import { totalTopOptions, type PlayerTotals } from "@/lib/total-top.queries";
 import { pickStatsRow } from "@/lib/stats-version";
 import {
@@ -78,7 +79,7 @@ export const Route = createFileRoute("/total-top")({
     errorComponent: TotalTopError,
 });
 
-function TotalTopError({ error, reset }: { error: Error; reset: () => void }) {
+export function TotalTopError({ error, reset }: { error: Error; reset: () => void }) {
     return (
         <div className="mx-auto max-w-2xl px-6 py-24 text-center">
             <h1 className="font-display text-3xl uppercase italic">Data unavailable</h1>
@@ -409,9 +410,10 @@ function pickStatsRowForType(
     return pickStatsRow(rows, matchType === "ALL" ? "ALL" : "AM");
 }
 
-function TotalTopPage() {
+export function TotalTopPage() {
     const { t, i18n } = useTranslation();
-    const { data } = useSuspenseQuery(totalTopOptions());
+    const source = useDataSource();
+    const { data } = useSuspenseQuery(totalTopOptions(source));
 
     const [selectedPosition, setSelectedPosition] = useState<string>("ALL");
     const [matchType, setMatchType] = useState<MatchType>("OFFICIAL");
@@ -1043,7 +1045,7 @@ function TotalTopPage() {
                         position: row.position ?? t("positions.Unknown"),
                         rawValue: value,
                         valueLabel,
-                        playerHref: `/players/${row.playerId}`,
+                        playerHref: playerPath(source, row.playerId),
                         serveDetails: serveMetrics.has(metric) ? getServeDetails(totals, displayMode) : null,
                         tiebreakValue: serveTiebreakDirection[metric] ? totals.serveTotal : null,
                     };
@@ -1094,7 +1096,7 @@ function TotalTopPage() {
                 topTen,
             };
         });
-    }, [playerRows, categoryGroups, categoryLabel, displayMode, t]);
+    }, [playerRows, categoryGroups, categoryLabel, displayMode, t, source]);
 
     useEffect(() => {
         setExpandedMetric(null);

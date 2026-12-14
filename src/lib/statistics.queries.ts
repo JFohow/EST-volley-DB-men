@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import type { MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { pickStatsRow } from "@/lib/stats-version";
@@ -228,14 +229,15 @@ function deriveAttackEfficiency(group: StatisticsGroup): number {
         100
     );
 }
-async function fetchStatisticsData(): Promise<StatisticsDataset> {
-    const playersResponse = await supabase
+async function fetchStatisticsData(source: "men" | "women" = "men"): Promise<StatisticsDataset> {
+    const db = source === "women" ? womenSupabase : supabase;
+    const playersResponse = await db
         .from("players")
         .select("player_id, first_name, last_name, position");
 
     if (playersResponse.error) throw playersResponse.error;
 
-    const { count: totalAppearanceCount, error: totalAppearanceCountError } = await supabase
+    const { count: totalAppearanceCount, error: totalAppearanceCountError } = await db
         .from("appearances")
         .select("appearance_id", { count: "exact", head: true });
 
@@ -246,7 +248,7 @@ async function fetchStatisticsData(): Promise<StatisticsDataset> {
     const allAppearanceRows: StatisticsAppearanceRow[] = [];
 
     while (true) {
-        const { data, error } = await supabase
+        const { data, error } = await db
             .from("appearances")
             .select(
                 `appearance_id, player_id, sets_played_all, sets_started_all, matches(match_id, match_date, opponent, opponent_en, competition, competition_en, estonia_sets, opponent_sets, vm, am, mam, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)), player_match_stats(points, block_points, plus_minus, serve_total, serve_aces, serve_errors, reception_total, reception_errors, reception_positive_pct, reception_excellent_pct, attack_total, attack_errors, attack_blocked, attack_errors_combined, attack_kills, attack_kill_pct, attack_efficiency, break_points, stats_version, set1_position, set2_position, set3_position, set4_position, set5_position, set6_position)`,
@@ -333,8 +335,8 @@ export function formatDisplayValue(group: StatisticsGroup, field: StatisticsFiel
     return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-export const statisticsOptions = () =>
+export const statisticsOptions = (source: "men" | "women" = "men") =>
     queryOptions({
-        queryKey: ["statistics"],
-        queryFn: fetchStatisticsData,
+        queryKey: ["statistics", source],
+        queryFn: () => fetchStatisticsData(source),
     });

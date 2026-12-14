@@ -1,23 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { coachesOptions } from "@/lib/coaches.queries";
+import { coachesOptions, type CoachSource } from "@/lib/coaches.queries";
 import { Link } from "@tanstack/react-router";
 import { Outlet } from "@tanstack/react-router";
 import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 
 export const Route = createFileRoute("/coaches")({
-    component: CoachesPage,
+    component: () => <CoachesPage />,
 });
 
-function CoachesPage() {
+export function CoachesPage({ source = "men" }: { source?: CoachSource }) {
     const { t } = useTranslation();
     const location = useLocation();
 
-    const isListRoute = location.pathname === "/coaches" || location.pathname === "/coaches/";
+    const basePath = source === "women" ? "/women/coaches" : "/coaches";
+    const isListRoute = location.pathname === basePath || location.pathname === `${basePath}/`;
 
-    const { data: coaches } = useSuspenseQuery(coachesOptions());
+    const { data: coaches } = useSuspenseQuery(coachesOptions(source));
 
     function SortIcon(field: string) {
         if (sortField !== field) {
@@ -156,7 +157,7 @@ function CoachesPage() {
                                         />
 
                                         <Link
-                                            to="/coaches/$coachId"
+                                            to={source === "women" ? "/women/coaches/$coachId" : "/coaches/$coachId"}
                                             params={{
                                                 coachId: String(coach.coach_id),
                                             }}

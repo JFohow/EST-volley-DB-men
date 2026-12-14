@@ -7,17 +7,18 @@ import { totalTopOptions, type TotalTopRow } from "@/lib/total-top.queries";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
+import { matchPath, type DataSource } from "@/lib/data-source";
 import { formatSetScore } from "@/lib/set-scores";
 import { getCountryFlag } from "@/lib/country-flags";
 import {
   homeCardConfigOptions,
-  homeCardConfigQueryKey,
   type HomeCardMetricConfig,
 } from "@/lib/home-card-config";
 
 const ADMIN_EMAILS = new Set(["karl_juhkami@hotmail.com", "mjuhkami@gmail.com"]);
 
 type CoverageMatchType = "official" | "competitive" | "nonCompetitive" | "all";
+type HomeSource = DataSource;
 
 const RECENT_FILTER_BY_COVERAGE: Record<CoverageMatchType, MatchFilter> = {
   official: "official",
@@ -374,7 +375,7 @@ function pickGameHighLeader(rows: GameHighRow[], field: (typeof gameHighFields)[
   return sortedRows[0] ?? null;
 }
 
-function HomeError({ error, reset }: { error: Error; reset: () => void }) {
+export function HomeError({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
   const { reset: qReset } = useQueryErrorResetBoundary();
   return (
@@ -405,16 +406,16 @@ function toNumberOrDefault(value: unknown, fallback = 0): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function HomePage() {
+export function HomePage({ source = "men" }: { source?: HomeSource }) {
   const { t, i18n } = useTranslation();
-  const { data } = useSuspenseQuery(homeSummaryOptions());
-  const { data: totalTopRows } = useSuspenseQuery(totalTopOptions());
-  const { data: gameHighRows } = useSuspenseQuery(gameHighsOptions());
-  const { data: homeCardConfigs } = useSuspenseQuery(homeCardConfigOptions());
+  const { data } = useSuspenseQuery(homeSummaryOptions(source));
+  const { data: totalTopRows } = useSuspenseQuery(totalTopOptions(source));
+  const { data: gameHighRows } = useSuspenseQuery(gameHighsOptions(source));
+  const { data: homeCardConfigs } = useSuspenseQuery(homeCardConfigOptions(source));
   const queryClient = useQueryClient();
   const [coverageMatchType, setCoverageMatchType] = useState<CoverageMatchType>("official");
   const recentFilter = RECENT_FILTER_BY_COVERAGE[coverageMatchType];
-  const { data: recentMatches } = useSuspenseQuery(recentMatchesOptions(recentFilter));
+  const { data: recentMatches } = useSuspenseQuery(recentMatchesOptions(recentFilter, source));
   const [isAdmin, setIsAdmin] = useState(false);
   const [savingHomeCardId, setSavingHomeCardId] = useState<string | null>(null);
   const [homeCardConfigStatus, setHomeCardConfigStatus] = useState("");
@@ -489,12 +490,11 @@ function HomePage() {
             month: "short",
             year: "numeric",
           }),
-          matchHref:
-            leader.mam === true ? `/match/${leader.matchId}/all` : `/match/${leader.matchId}`,
+          matchHref: matchPath(source, leader.matchId, leader.mam === true),
         };
       })
       .filter((leader): leader is GameHighRotatingCard => leader !== null);
-  }, [gameHighRows, currentLanguage, t]);
+  }, [gameHighRows, currentLanguage, t, source]);
 
   const allTimeLeaders = useMemo<RotatingLeaderCard[]>(() => {
     return topLeaders
@@ -535,15 +535,15 @@ function HomePage() {
       return;
     }
 
-    queryClient.setQueryData<HomeCardMetricConfig[]>(homeCardConfigQueryKey, (current) =>
+    queryClient.setQueryData<HomeCardMetricConfig[]>(homeCardConfigOptions(source).queryKey, (current) =>
       (current ?? []).map((item) => item.id === config.id ? { ...item, enabled } : item),
     );
     setSavingHomeCardId(null);
   }
 
   useEffect(() => {
+    if (source !== "men") return;
     let isMounted = true;
-
     void supabase.auth.getSession().then(({ data }) => {
       if (!isMounted) return;
       const user = data.session?.user;
@@ -565,13 +565,13 @@ function HomePage() {
       isMounted = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [source]);
 
   const blocks = {
     title: (
       <div className="min-w-0">
         <h1 className="font-display text-4xl uppercase leading-tight sm:text-5xl">
-          {t("home.title")}{" "}
+          {t(source === "women" ? "home.womenTitle" : "home.title")}{" "}
           <span className="text-[#2563EB]">{t("home.titleAccent")}</span>
         </h1>
         <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base">{t("home.heroSubtitle")}</p>
@@ -637,7 +637,7 @@ function HomePage() {
           {recentMatches.length === 0 ? (
             <EmptyMatches />
           ) : (
-            recentMatches.map((m) => <MatchRow key={m.match_id} match={m} />)
+            recentMatches.map((m) => <MatchRow key={m.match_id} match={m} source={source} />)
           )}
         </div>
       </section>
@@ -805,7 +805,7 @@ function LeaderPanel({ title, leaders }: { title: string; leaders: RotatingLeade
   );
 }
 
-function MatchRow({ match }: { match: RecentMatch }) {
+function MatchRow({ match, source = "men" }: { match: RecentMatch; source?: HomeSource }) {
   const { t, i18n } = useTranslation();
   const won = match.estonia_sets > match.opponent_sets;
   const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
@@ -830,8 +830,7 @@ function MatchRow({ match }: { match: RecentMatch }) {
         .sort((a, b) => a.set_number - b.set_number)
     : [];
   const matchType = match.vm ? "VM" : match.am ? "AM" : match.mam ? "MAM" : "—";
-  const scoreTarget =
-    matchType === "MAM" ? `/match/${match.match_id}/all` : `/match/${match.match_id}`;
+  const scoreTarget = matchPath(source, match.match_id, matchType === "MAM");
   return (
     <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04] text-white transition hover:bg-white/[0.07]">
       <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pb-4 pt-5 sm:gap-6 sm:px-8 sm:pb-5 sm:pt-6">

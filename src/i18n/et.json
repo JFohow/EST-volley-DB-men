@@ -222,6 +222,7 @@
     "home": {
         "title": "Eesti meeste võrkpallikoondise",
         "titleAccent": "statistiline andmebaas",
+        "womenTitle": "Eesti naiste võrkpallikoondise",
         "heroSubtitle": "Iga mäng, iga mängija, iga set.",
         "subtitle": "Iga mäng ja geim, kui vastav statistika eksisteerib...",
         "totalMatches": "Mänge Kokku",

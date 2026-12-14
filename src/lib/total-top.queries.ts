@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { pickStatsRow } from "@/lib/stats-version";
 import {
@@ -473,14 +474,15 @@ function computeAttackEfficiency(accumulator: TotalsAccumulator): number {
   );
 }
 
-async function fetchTotalTop(): Promise<TotalTopRow[]> {
-  const playersResponse = await supabase
+async function fetchTotalTop(source: "men" | "women" = "men"): Promise<TotalTopRow[]> {
+  const db = source === "women" ? womenSupabase : supabase;
+  const playersResponse = await db
     .from("players")
     .select("player_id, first_name, last_name, position, photo_url");
 
   if (playersResponse.error) throw playersResponse.error;
 
-  const { count: totalAppearanceCount, error: totalAppearanceCountError } = await supabase
+  const { count: totalAppearanceCount, error: totalAppearanceCountError } = await db
     .from("appearances")
     .select("appearance_id", { count: "exact", head: true });
 
@@ -491,7 +493,7 @@ async function fetchTotalTop(): Promise<TotalTopRow[]> {
   const allAppearanceRows: AppearanceRow[] = [];
 
   while (true) {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("appearances")
       .select(
         `appearance_id, player_id, match_id, sets_played_all, sets_started_all, on_the_bench_all, matches(match_id, match_date, opponent, opponent_en, competition, competition_en, estonia_sets, opponent_sets, vm, am, mam, match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)), player_match_stats(points, block_points, plus_minus, serve_total, serve_aces, serve_errors, reception_total, reception_errors, reception_positive_pct, reception_excellent_pct, attack_total, attack_errors, attack_blocked, attack_errors_combined, attack_kills, attack_kill_pct, attack_efficiency, break_points, stats_version, set1_position, set2_position, set3_position, set4_position, set5_position, set6_position)`,
@@ -656,8 +658,8 @@ async function fetchTotalTop(): Promise<TotalTopRow[]> {
   return rows.sort((a, b) => b.all.points - a.all.points);
 }
 
-export const totalTopOptions = () =>
+export const totalTopOptions = (source: "men" | "women" = "men") =>
   queryOptions({
-    queryKey: ["total-top"],
-    queryFn: fetchTotalTop,
+    queryKey: ["total-top", source],
+    queryFn: () => fetchTotalTop(source),
   });

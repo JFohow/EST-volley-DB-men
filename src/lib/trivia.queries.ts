@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import { isKnownSetScore } from "@/lib/set-scores";
 
 type TriviaMatchBase = {
@@ -364,12 +365,12 @@ function topBy<T>(items: T[], getValue: (item: T) => number, direction: "asc" | 
     return sorted.slice(0, 10);
 }
 
-async function fetchAllMatches(): Promise<TriviaMatchBase[]> {
+async function fetchAllMatches(db: typeof supabase): Promise<TriviaMatchBase[]> {
     const rows: TriviaMatchBase[] = [];
     let from = 0;
 
     while (true) {
-        const { data, error } = await supabase
+        const { data, error } = await db
             .from("matches")
             .select(
                 "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, estonia_sets, opponent_sets, has_additional_sets, vm, am, mam"
@@ -389,12 +390,12 @@ async function fetchAllMatches(): Promise<TriviaMatchBase[]> {
     return rows;
 }
 
-async function fetchAllMatchSets(): Promise<MatchSetRow[]> {
+async function fetchAllMatchSets(db: typeof supabase): Promise<MatchSetRow[]> {
     const rows: MatchSetRow[] = [];
     let from = 0;
 
     while (true) {
-        const { data, error } = await supabase
+        const { data, error } = await db
             .from("match_sets")
             .select("match_id, set_number, estonia_points, opponent_points, set_duration")
             .order("match_set_id", { ascending: true })
@@ -412,12 +413,12 @@ async function fetchAllMatchSets(): Promise<MatchSetRow[]> {
     return rows;
 }
 
-async function fetchAllAppearances(): Promise<AppearanceRow[]> {
+async function fetchAllAppearances(db: typeof supabase): Promise<AppearanceRow[]> {
     const rows: AppearanceRow[] = [];
     let from = 0;
 
     while (true) {
-        const { data, error } = await supabase
+        const { data, error } = await db
             .from("appearances")
             .select("match_id, player_id, shirt_number, sets_played_all")
             .order("appearance_id", { ascending: true })
@@ -435,12 +436,12 @@ async function fetchAllAppearances(): Promise<AppearanceRow[]> {
     return rows;
 }
 
-async function fetchAllPlayers(): Promise<PlayerRow[]> {
+async function fetchAllPlayers(db: typeof supabase): Promise<PlayerRow[]> {
     const rows: PlayerRow[] = [];
     let from = 0;
 
     while (true) {
-        const { data, error } = await supabase
+        const { data, error } = await db
             .from("players")
             .select("player_id, first_name, last_name, height_cm, position, birth_date")
             .order("player_id", { ascending: true })
@@ -458,12 +459,13 @@ async function fetchAllPlayers(): Promise<PlayerRow[]> {
     return rows;
 }
 
-async function fetchTriviaData(): Promise<TriviaRawData> {
+async function fetchTriviaData(source: "men" | "women" = "men"): Promise<TriviaRawData> {
+    const db = source === "women" ? womenSupabase : supabase;
     const [matches, sets, appearances, players] = await Promise.all([
-        fetchAllMatches(),
-        fetchAllMatchSets(),
-        fetchAllAppearances(),
-        fetchAllPlayers(),
+        fetchAllMatches(db),
+        fetchAllMatchSets(db),
+        fetchAllAppearances(db),
+        fetchAllPlayers(db),
     ]);
     return { matches, sets, appearances, players };
 }
@@ -747,8 +749,8 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
     );
 }
 
-export const triviaOptions = () =>
+export const triviaOptions = (source: "men" | "women" = "men") =>
     queryOptions({
-        queryKey: ["trivia"],
-        queryFn: fetchTriviaData,
+        queryKey: ["trivia", source],
+        queryFn: () => fetchTriviaData(source),
     });

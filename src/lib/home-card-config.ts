@@ -1,13 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 
 export type HomeCardMetricConfig = {
     id: string;
     group: "totalTop" | "gameHigh";
     enabled: boolean;
 };
-
-export const homeCardConfigQueryKey = ["home-card-configs"] as const;
 
 const defaultConfigs: HomeCardMetricConfig[] = [
     { id: "totalTop:appearances", group: "totalTop", enabled: true },
@@ -57,11 +56,12 @@ export function getDefaultHomeCardConfigs(): HomeCardMetricConfig[] {
     return defaultConfigs.map((item) => ({ ...item }));
 }
 
-export const homeCardConfigOptions = () =>
+export const homeCardConfigOptions = (source: "men" | "women" = "men") =>
     queryOptions({
-        queryKey: homeCardConfigQueryKey,
+        queryKey: ["home-card-configs", source],
         queryFn: async () => {
-            const { data, error } = await supabase
+            const db = source === "women" ? womenSupabase : supabase;
+            const { data, error } = await db
                 .from("home_card_configs")
                 .select("metric_id, enabled");
 

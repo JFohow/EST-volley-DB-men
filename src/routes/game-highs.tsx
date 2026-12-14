@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import {
   gameHighsOptions,
@@ -8,6 +8,7 @@ import {
   TEAM_TOTAL_STAT_FIELDS,
   type GameHighRow,
 } from "@/lib/game-highs.queries";
+import { matchPath, playerPath, useDataSource } from "@/lib/data-source";
 import { getByStatsVersion, type StatsVersion } from "@/lib/stats-version";
 import {
   Table,
@@ -426,7 +427,7 @@ export const Route = createFileRoute("/game-highs")({
   errorComponent: GameHighsError,
 });
 
-function GameHighsError({ error, reset }: { error: Error; reset: () => void }) {
+export function GameHighsError({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="mx-auto max-w-2xl px-6 py-24 text-center">
       <h1 className="font-display text-3xl uppercase italic">Data unavailable</h1>
@@ -576,10 +577,11 @@ const TEAM_METRIC_REQUIRED_FIELDS: Record<string, string[]> = {
   receptionEfficiency: ["reception_total", "reception_errors", "reception_excellent_pct"],
 };
 
-function GameHighsPage() {
+export function GameHighsPage() {
   const { t, i18n } = useTranslation();
-  const { data } = useSuspenseQuery(gameHighsOptions());
-  const { data: teamTotalRows } = useSuspenseQuery(matchTeamTotalsOptions());
+  const source = useDataSource();
+  const { data } = useSuspenseQuery(gameHighsOptions(source));
+  const { data: teamTotalRows } = useSuspenseQuery(matchTeamTotalsOptions(source));
   const { teamTotalsByMatch, oppErrorsByMatch } = useMemo(() => {
     // Team totals are kept per stats version. A match is present only if it has a match_team_totals row.
     const teamTotals = new Map<number, Partial<Record<StatsVersion, Map<string, number | null>>>>();
@@ -598,8 +600,8 @@ function GameHighsPage() {
     }
     return { teamTotalsByMatch: teamTotals, oppErrorsByMatch: oppErrors };
   }, [teamTotalRows]);
-  const { view } = Route.useSearch();
-  const navigate = useNavigate({ from: "/game-highs" });
+  const { view } = useSearch({ strict: false });
+  const navigate = useNavigate({ from: source === "women" ? "/women/game-highs" : "/game-highs" });
   const viewMode = view === "team" ? "TEAM" : "PLAYERS";
   const [selectedPosition, setSelectedPosition] = useState<string>("ALL");
   const isSetFilter = selectedPosition === "SET";
@@ -608,6 +610,8 @@ function GameHighsPage() {
   );
   const [matchLengthFilter, setMatchLengthFilter] = useState<3 | 4 | 5>(5);
   const [resultFilter, setResultFilter] = useState<"ALL" | "WIN" | "LOSS">("ALL");
+  const showResultFilter = !(source === "women" && viewMode === "PLAYERS");
+  const effectiveResultFilter = showResultFilter ? resultFilter : "ALL";
   const [selectedYear, setSelectedYear] = useState<string[]>(["all"]);
   const [selectedCompetition, setSelectedCompetition] = useState<string[]>(["all"]);
   const [selectedOpponent, setSelectedOpponent] = useState<string[]>(["all"]);
@@ -650,11 +654,11 @@ function GameHighsPage() {
         return;
       }
 
-      if (resultFilter === "WIN" && !(row.estoniaSets > row.opponentSets)) {
+      if (effectiveResultFilter === "WIN" && !(row.estoniaSets > row.opponentSets)) {
         return;
       }
 
-      if (resultFilter === "LOSS" && !(row.estoniaSets < row.opponentSets)) {
+      if (effectiveResultFilter === "LOSS" && !(row.estoniaSets < row.opponentSets)) {
         return;
       }
 
@@ -697,7 +701,7 @@ function GameHighsPage() {
     });
 
     return Array.from(byAppearance.values());
-  }, [data, matchType, matchLengthFilter, resultFilter]);
+  }, [data, matchType, matchLengthFilter, effectiveResultFilter]);
 
   const viewFilteredRows = useMemo(() => {
     if (viewMode === "TEAM") {
@@ -1162,7 +1166,7 @@ function GameHighsPage() {
         return {
           rankLabel: `${rank}`,
           name: row.name,
-          playerHref: `/players/${row.playerId}`,
+          playerHref: playerPath(source, row.playerId),
           position: row.position ?? t("positions.Unknown"),
           serveTotal: row.serveTotal,
           serveErrors:
@@ -1194,7 +1198,7 @@ function GameHighsPage() {
           score: row.score,
           date: formatGameHighDate(row.matchDate),
           competition: getLocalizedCompetition(row) ?? "—",
-          matchHref: row.mam === true ? `/match/${row.matchId}/all` : `/match/${row.matchId}`,
+          matchHref: matchPath(source, row.matchId, row.mam === true),
         };
       });
 
@@ -1217,6 +1221,7 @@ function GameHighsPage() {
     t,
     getLocalizedCompetition,
     getLocalizedOpponent,
+    source,
   ]);
 
   const playerSectionToneClass = {
@@ -1912,7 +1917,7 @@ function GameHighsPage() {
           attackKills: match.attackKills,
           attackKillPct: match.attackKillPct,
           attackEfficiency: match.attackEfficiency,
-          matchHref: match.mam === true ? `/match/${match.matchId}/all` : `/match/${match.matchId}`,
+          matchHref: matchPath(source, match.matchId, match.mam === true),
         };
       });
 
@@ -1977,11 +1982,7 @@ function GameHighsPage() {
             ? (best.competition ?? "—")
             : (best.competitionEn ?? best.competition ?? "—")
           : "—",
-        matchHref: best
-          ? best.mam === true
-            ? `/match/${best.matchId}/all`
-            : `/match/${best.matchId}`
-          : null,
+        matchHref: best ? matchPath(source, best.matchId, best.mam === true) : null,
         topTen: topTenWithRanks,
       };
     });
@@ -1993,6 +1994,7 @@ function GameHighsPage() {
     teamTotalsByMatch,
     oppErrorsByMatch,
     matchType,
+    source,
   ]);
 
   const gameHighBlockLabels: Record<GameHighBlock, string> = {
@@ -2109,7 +2111,7 @@ function GameHighsPage() {
         })}
       </div>
       <div className="mb-6 text-white">
-        <div className={`grid gap-5 ${viewMode === "PLAYERS" ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+        <div className={`grid gap-5 ${viewMode === "PLAYERS" && showResultFilter ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
           <div className="text-center">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
               {t("gameHighs.filters.matchType")}
@@ -2137,31 +2139,33 @@ function GameHighsPage() {
             </div>
           </div>
 
-          <div className="text-center">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
-              {isEstonian ? "Mängu tulemus" : "Result"}
+          {showResultFilter && (
+            <div className="text-center">
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
+                {isEstonian ? "Mängu tulemus" : "Result"}
+              </div>
+              <div className="mx-auto grid w-full max-w-[440px] grid-cols-3 gap-2">
+                {[
+                  { value: "ALL", label: isEstonian ? "Kõik" : "All" },
+                  { value: "WIN", label: isEstonian ? "Võit" : "Win" },
+                  { value: "LOSS", label: isEstonian ? "Kaotus" : "Loss" },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setResultFilter(option.value as typeof resultFilter)}
+                    className={`h-10 w-full rounded-md border px-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
+                      resultFilter === option.value
+                        ? "border-estonia-blue bg-estonia-blue text-white"
+                        : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="mx-auto grid w-full max-w-[440px] grid-cols-3 gap-2">
-              {[
-                { value: "ALL", label: isEstonian ? "Kõik" : "All" },
-                { value: "WIN", label: isEstonian ? "Võit" : "Win" },
-                { value: "LOSS", label: isEstonian ? "Kaotus" : "Loss" },
-              ].map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setResultFilter(option.value as typeof resultFilter)}
-                  className={`h-10 w-full rounded-md border px-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
-                    resultFilter === option.value
-                      ? "border-estonia-blue bg-estonia-blue text-white"
-                      : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           {viewMode === "PLAYERS" && (
             <div className="text-center">

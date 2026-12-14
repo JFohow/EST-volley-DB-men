@@ -1,10 +1,12 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import MultiSelect from "@/components/ui/multi-select";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { calculateAge, formatDateDMY } from "@/lib/format-date";
 import { fetchPlayer } from "@/lib/players.queries";
+import { matchPath, type DataSource } from "@/lib/data-source";
+import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 import { pickStatsRow } from "@/lib/stats-version";
 import { useTranslation } from "react-i18next";
@@ -87,18 +89,21 @@ type PlayerPageData = {
 };
 
 export const Route = createFileRoute("/players/$playerId")({
-    component: PlayerPage,
+    component: PlayerPageRoute,
 });
 
-function PlayerPage() {
+function PlayerPageRoute() {
     const { playerId } = Route.useParams();
+    return <PlayerProfile playerId={Number(playerId)} />;
+}
 
+export function PlayerProfile({ playerId, source = "men" }: { playerId: number; source?: DataSource }) {
     const { t, i18n } = useTranslation();
     const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
 
     const { data } = useSuspenseQuery<PlayerPageData>({
-        queryKey: ["player", Number(playerId)],
-        queryFn: () => fetchPlayer(Number(playerId)),
+        queryKey: ["player", source, playerId],
+        queryFn: () => fetchPlayer(playerId, source),
     });
 
     if (!data) {
@@ -727,7 +732,11 @@ function PlayerPage() {
                         <img
                             src={
                                 player.photo_url ??
-                                `https://lrdblxldprvfylcyoxvb.supabase.co/storage/v1/object/public/player-photos/${player.player_id}.jpg`
+                                (source === "women"
+                                    ? womenSupabase.storage
+                                          .from("player-photos")
+                                          .getPublicUrl(`${player.player_id}.jpg`).data.publicUrl
+                                    : `https://lrdblxldprvfylcyoxvb.supabase.co/storage/v1/object/public/player-photos/${player.player_id}.jpg`)
                             }
                             alt={`${player.first_name} ${player.last_name}`}
                             className="mx-auto h-56 w-44 rounded-2xl border-2 border-white/20 object-cover sm:h-64 sm:w-48 lg:mx-0"
@@ -1037,8 +1046,6 @@ function PlayerPage() {
                                     const best = item.best;
                                     const match = best?.match;
                                     const appearance = best?.appearance;
-                                    const scoreTarget =
-                                        match?.match_type === "MAM" ? "/match/$matchId/all" : "/match/$matchId";
                                     const resultStyle =
                                         match && match.estonia_sets > match.opponent_sets
                                             ? "text-blue-400"
@@ -1058,15 +1065,14 @@ function PlayerPage() {
                                                 </td>
                                                 <td className="px-3 py-2 text-center text-sm">
                                                     {match && appearance ? (
-                                                        <Link
-                                                            to={scoreTarget}
-                                                            params={{
-                                                                matchId: String(appearance.match_id),
-                                                            }}
+                                                        <MatchLink
+                                                            source={source}
+                                                            matchId={appearance.match_id}
+                                                            isMam={match.match_type === "MAM"}
                                                             className={`font-semibold hover:underline ${resultStyle}`}
                                                         >
                                                             {match.estonia_sets}-{match.opponent_sets}
-                                                        </Link>
+                                                        </MatchLink>
                                                     ) : (
                                                         "—"
                                                     )}
@@ -1129,10 +1135,6 @@ function PlayerPage() {
                                                                     {item.topTen.map((entry, index) => {
                                                                         const topMatch = entry.match;
                                                                         const topAppearance = entry.appearance;
-                                                                        const topScoreTarget =
-                                                                            topMatch.match_type === "MAM"
-                                                                                ? "/match/$matchId/all"
-                                                                                : "/match/$matchId";
                                                                         const topResultStyle =
                                                                             topMatch.estonia_sets > topMatch.opponent_sets
                                                                                 ? "text-blue-400"
@@ -1152,13 +1154,14 @@ function PlayerPage() {
                                                                                     {getLocalizedOpponent(topMatch)}
                                                                                 </td>
                                                                                 <td className="px-2 py-2 text-center text-sm">
-                                                                                    <Link
-                                                                                        to={topScoreTarget}
-                                                                                        params={{ matchId: String(topAppearance.match_id) }}
+                                                                                    <MatchLink
+                                                                                        source={source}
+                                                                                        matchId={topAppearance.match_id}
+                                                                                        isMam={topMatch.match_type === "MAM"}
                                                                                         className={`font-semibold hover:underline ${topResultStyle}`}
                                                                                     >
                                                                                         {topMatch.estonia_sets}-{topMatch.opponent_sets}
-                                                                                    </Link>
+                                                                                    </MatchLink>
                                                                                 </td>
                                                                                 <td className="px-2 py-2 text-center text-sm text-white/85">
                                                                                     {formatDateDMY(topMatch.match_date)}
@@ -1203,8 +1206,6 @@ function PlayerPage() {
                                 const match = getMatch(a);
                                 if (!match) return null;
 
-                                const scoreTarget =
-                                    match.match_type === "MAM" ? "/match/$matchId/all" : "/match/$matchId";
                                 const resultStyle =
                                     match.estonia_sets > match.opponent_sets
                                         ? "text-blue-400"
@@ -1220,15 +1221,14 @@ function PlayerPage() {
                                         </td>
                                         <td className="px-3 py-2.5 text-sm text-white/85">{getLocalizedOpponent(match)}</td>
                                         <td className="px-3 py-2.5 text-center text-sm">
-                                            <Link
-                                                to={scoreTarget}
-                                                params={{
-                                                    matchId: String(a.match_id),
-                                                }}
+                                            <MatchLink
+                                                source={source}
+                                                matchId={a.match_id}
+                                                isMam={match.match_type === "MAM"}
                                                 className={`font-semibold hover:underline ${resultStyle}`}
                                             >
                                                 {match.estonia_sets}–{match.opponent_sets}
-                                            </Link>
+                                            </MatchLink>
                                         </td>
                                         <td className="px-3 py-2.5 text-sm text-white/85">{getLocalizedCompetition(match) ?? "—"}</td>
                                         <td className="px-3 py-2.5 text-center text-sm text-white/85">{a.player_position_in_match ?? "—"}</td>
@@ -1241,6 +1241,38 @@ function PlayerPage() {
                 </div>
             </main>
         </div>
+    );
+}
+
+export function MatchLink({
+    source,
+    matchId,
+    isMam,
+    className,
+    children,
+}: {
+    source: DataSource;
+    matchId: number;
+    isMam: boolean;
+    className: string;
+    children: ReactNode;
+}) {
+    if (source === "women") {
+        return (
+            <a href={matchPath(source, matchId, isMam)} className={className}>
+                {children}
+            </a>
+        );
+    }
+
+    return (
+        <Link
+            to={isMam ? "/match/$matchId/all" : "/match/$matchId"}
+            params={{ matchId: String(matchId) }}
+            className={className}
+        >
+            {children}
+        </Link>
     );
 }
 

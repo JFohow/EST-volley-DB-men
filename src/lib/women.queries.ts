@@ -44,18 +44,3 @@ export function womenMatchStatsOptions(matchId: number) {
   });
 }
 
-export function womenPlayerOptions(playerId: number) {
-  return queryOptions({
-    queryKey: ["women-player", playerId],
-    queryFn: async () => {
-      const { data, error } = await womenSupabase
-        .from("players")
-        .select("*")
-        .eq("player_id", playerId)
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-  });
-}

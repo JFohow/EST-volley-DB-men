@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import MultiSelect from "@/components/ui/multi-select";
+import { playerPath, useDataSource } from "@/lib/data-source";
 import {
     addStats,
     createGroup,
@@ -81,9 +82,10 @@ export const Route = createFileRoute("/statistics")({
     component: StatisticsPage,
 });
 
-function StatisticsPage() {
+export function StatisticsPage() {
     const { t, i18n } = useTranslation();
-    const { data } = useSuspenseQuery(statisticsOptions());
+    const source = useDataSource();
+    const { data } = useSuspenseQuery(statisticsOptions(source));
     const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
 
     const [mode, setMode] = useState<StatisticsMode>("official");
@@ -689,11 +691,12 @@ function PlayerStatisticsTableRow({
     index: number;
 }) {
     const group = row[mode];
+    const source = useDataSource();
 
     return (
         <tr className={index % 2 === 0 ? "bg-white" : "bg-slate-50"}>
             <td className="sticky left-0 z-10 border-r-2 border-slate-300 bg-inherit px-4 py-3 text-sm font-semibold text-slate-900">
-                <a href={`/players/${row.playerId}`} className="text-estonia-dark underline-offset-2 hover:text-estonia-blue hover:underline">
+                <a href={playerPath(source, row.playerId)} className="text-estonia-dark underline-offset-2 hover:text-estonia-blue hover:underline">
                     {row.name}
                 </a>
             </td>
