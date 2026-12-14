@@ -9,8 +9,8 @@ export function useDataSource(): DataSource {
 }
 
 export function matchPath(source: DataSource, matchId: number, withAllSets = false): string {
-  if (source === "women") return `/women/match/${matchId}`;
-  return withAllSets ? `/match/${matchId}/all` : `/match/${matchId}`;
+  const base = source === "women" ? `/women/match/${matchId}` : `/match/${matchId}`;
+  return withAllSets ? `${base}/all` : base;
 }
 
 export function playerPath(source: DataSource, playerId: number): string {

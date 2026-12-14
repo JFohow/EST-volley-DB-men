@@ -1,6 +1,7 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { matchOptions } from "@/lib/match-stats.queries";
+import { playerPath, type DataSource } from "@/lib/data-source";
 import { getByStatsVersion, pickStatsRow } from "@/lib/stats-version";
 import { UnknownStat } from "@/components/unknown-stat";
 import { getAttackErrorsCombined, hasCombinedAttackErrors } from "@/lib/attack-errors";
@@ -23,14 +24,18 @@ export const Route = createFileRoute("/match/$matchId")({
     loader: ({ context, params }) =>
         context.queryClient.ensureQueryData(matchOptions(Number(params.matchId))),
 
-    component: MatchStatsPage,
+    component: MatchStatsRoute,
 });
 
-function MatchStatsPage() {
+function MatchStatsRoute() {
     const { matchId } = Route.useParams();
+    return <MatchStatsPage matchId={Number(matchId)} />;
+}
+
+export function MatchStatsPage({ matchId, source = "men" }: { matchId: number; source?: DataSource }) {
     const { t, i18n } = useTranslation();
 
-    const { data } = useSuspenseQuery(matchOptions(Number(matchId)));
+    const { data } = useSuspenseQuery(matchOptions(matchId, source));
 
     const match = data.match;
     const players = data.players;
@@ -751,15 +756,14 @@ function MatchStatsPage() {
                                             {player.shirt_number || "—"}
                                         </td>
                                         <td className="whitespace-nowrap border-r-2 border-slate-300 px-4 py-3 text-left text-sm font-medium text-slate-900">
-                                            <Link
-                                                to="/players/$playerId"
-                                                params={{ playerId: String(player.player_id) }}
+                                            <a
+                                                href={playerPath(source, player.player_id)}
                                                 className="hover:text-estonia-blue hover:underline"
                                             >
                                                 {Array.isArray(player.players)
                                                     ? `${player.players[0]?.first_name} ${player.players[0]?.last_name}`
                                                     : `${player.players?.first_name} ${player.players?.last_name}`}
-                                            </Link>
+                                            </a>
                                             {player.player_position_in_match === "LIB" ? " (L)" : ""}
                                         </td>
 

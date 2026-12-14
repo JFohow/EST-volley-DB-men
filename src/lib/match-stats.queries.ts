@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { womenSupabase } from "@/integrations/supabase/women-client";
+import type { DataSource } from "@/lib/data-source";
 import {
     getUnavailableStatSet,
     maskUnavailableStatValues,
@@ -87,12 +89,13 @@ const MATCH_TEAM_TOTAL_COLUMNS = [
     "block_points",
 ].join(", ");
 
-export function matchOptions(matchId: number) {
+export function matchOptions(matchId: number, source: DataSource = "men") {
     return queryOptions({
-        queryKey: ["match-stats", matchId],
+        queryKey: ["match-stats", source, matchId],
 
         queryFn: async () => {
-            const { data: match, error: matchError } = await supabase
+            const db = source === "women" ? womenSupabase : supabase;
+            const { data: match, error: matchError } = await db
                 .from("matches")
                 .select(`
           *,
@@ -108,7 +111,7 @@ export function matchOptions(matchId: number) {
                 throw matchError;
             }
 
-            const { data: appearances, error: appearanceError } = await supabase
+            const { data: appearances, error: appearanceError } = await db
                 .from("appearances")
                 .select(`
           appearance_id,
@@ -158,7 +161,7 @@ export function matchOptions(matchId: number) {
                 throw appearanceError;
             }
 
-            const { data: teamTotalRows, error: teamTotalError } = await supabase
+            const { data: teamTotalRows, error: teamTotalError } = await db
                 .from("match_team_totals")
                 .select(`stats_version, ${MATCH_TEAM_TOTAL_COLUMNS}`)
                 .eq("match_id", matchId);
@@ -184,7 +187,8 @@ export function matchOptions(matchId: number) {
 
             // Clubs without a flag can have a logo. The clubs table is not in the generated types yet,
             // and a lookup failure must not break the match page.
-            const clubsTable = supabase as unknown as {
+            // Only the men's database has a clubs table; the women's site shows no opponent logo.
+            const clubsTable = db as unknown as {
                 from: (table: string) => {
                     select: (columns: string) => {
                         eq: (column: string, value: string) => {
@@ -193,7 +197,7 @@ export function matchOptions(matchId: number) {
                     };
                 };
             };
-            const clubResult = match.opponent
+            const clubResult = source === "men" && match.opponent
                 ? await clubsTable.from("clubs").select("logo_url").eq("name", match.opponent).maybeSingle()
                 : { data: null, error: null };
             const opponentLogoUrl = clubResult.error ? null : (clubResult.data?.logo_url ?? null);

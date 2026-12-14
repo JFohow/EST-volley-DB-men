@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createFileRoute, useRouter, Outlet } from "@tanstack/react-router";
+import { matchPath } from "@/lib/data-source";
 
 export const Route = createFileRoute("/matches")({
   head: () => ({
@@ -549,11 +550,8 @@ function MatchRow({
     .map(formatSetScore)
     .join(" • ");
   const hasAdditionalSets = match.has_additional_sets && additionalSetScores !== "";
-  const matchPath = source === "women" ? `/women/match/${match.match_id}` : `/match/${match.match_id}`;
-  const scoreTarget =
-    source === "men" && matchType === "ALL" && hasAdditionalSets
-      ? `/match/${match.match_id}/all`
-      : matchPath;
+  const scoreTarget = matchPath(source, match.match_id, matchType === "ALL" && !!hasAdditionalSets);
+  const statsTarget = matchPath(source, match.match_id);
   const detailLine = match.notes;
   const statsIconClass =
     getUnavailableStatSet(match.match_unavailable_stats).size > 0 ||
@@ -625,7 +623,7 @@ function MatchRow({
       <div className="col-span-2 text-center text-sm text-white/60">{city ?? "—"}</div>
 
       <div className="col-span-1 flex justify-center gap-1">
-        <a href={matchPath} title={statsTitle} className={`transition-colors ${statsIconClass}`}>
+        <a href={statsTarget} title={statsTitle} className={`transition-colors ${statsIconClass}`}>
           <FileText className="h-5 w-5" />
         </a>
 
