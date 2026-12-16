@@ -342,6 +342,7 @@ const estoniaHomeCities = new Set([
     "voru",
     "võru",
     "kuressaare",
+    "paide",
 ]);
 
 function normalizeText(value: string | null | undefined): string | null {

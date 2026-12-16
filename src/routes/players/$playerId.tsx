@@ -69,6 +69,7 @@ type PlayerPageData = {
         player_id: number;
         first_name: string;
         last_name: string;
+        previous_last_name?: string | null;
         position: string | null;
         position_name: string | null;
         position_name_ee: string | null;
@@ -744,6 +745,9 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                         <div>
                             <h1 className="text-center font-display text-4xl uppercase sm:text-5xl lg:text-left">
                                 {player.first_name} {player.last_name}
+                                {player.previous_last_name ? (
+                                    <span className="ml-2 text-white/55">({player.previous_last_name})</span>
+                                ) : null}
                             </h1>
 
                             <div className="mt-6 grid gap-x-10 gap-y-4 text-white/80 md:grid-cols-2">
