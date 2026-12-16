@@ -320,17 +320,14 @@ export function MatchStatsPage({ matchId, source = "men" }: { matchId: number; s
         if (!stats) return <UnknownStat />;
         const playerHasSetPositions = [1, 2, 3, 4, 5, 6].some((set) => getSetPosition(stats, set) !== "");
         if (!playerHasSetPositions && matchHasSetPositions) return "";
+        // Liberos never score, serve, block or attack, so these cells are always "—".
+        if (stats.player_position_in_match === "LIB" && LIBERO_NOT_APPLICABLE_FIELDS.has(fieldName)) return "—";
         const isPercentField = fieldName.includes("pct") || fieldName === "attack_efficiency";
         let value: number | null;
         if (fieldName === "attack_kill_pct") value = stats.attack_kill_pct ?? computeAttackKillPct(stats);
         else if (fieldName === "attack_efficiency") value = stats.attack_efficiency ?? computeAttackEff(stats);
         else value = stats[fieldName] ?? null;
 
-        if (value == null && stats.player_position_in_match === "LIB" && LIBERO_NOT_APPLICABLE_FIELDS.has(fieldName)) {
-            // Liberos never score, serve or block. Attack NULLs are "—" unless the libero attacked, then "?".
-            const liberoNotApplicable = LIBERO_NEVER_FIELDS.has(fieldName) || stats.attack_total == null;
-            return liberoNotApplicable ? "—" : <UnknownStat />;
-        }
         if (isStatUnavailable(fieldName, unavailableStats)) return <UnknownStat />;
 
         if (value === 0 && !isPercentField) return <span className="zero-stat">0</span>;
