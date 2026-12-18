@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getAttackErrorsCombined, hasCombinedAttackErrors } from "@/lib/attack-errors";
 import { getCountryFlag } from "@/lib/country-flags";
-import { matchOptions } from "@/lib/match-stats.queries";
+import { getLastNameForMatch, matchOptions } from "@/lib/match-stats.queries";
 import { playerPath, type DataSource } from "@/lib/data-source";
 import { UnknownStat } from "@/components/unknown-stat";
 import { getUnavailableStatSet, isStatBaseZero, isStatUnavailable } from "@/lib/match-unavailable-stats";
@@ -158,6 +158,19 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
         setColumns.length + statColumns.length + serveColumns.length + receptionColumns.length + attackCellCount + blockColumns.length;
 
     // With no player stats, the note also covers the totals row (this page has no team totals row).
+    const getPlayerFullName = (player: any) => {
+        const p = Array.isArray(player.players) ? player.players[0] : player.players;
+        return `${p?.first_name} ${p ? getLastNameForMatch(p, match.match_date, source) : ""}`;
+    };
+
+    // A second position (e.g. OPP / OH) is shown only for players who played two positions in this match.
+    const formatPlayerPositions = (player: any) => {
+        const primary = player.player_position_in_match;
+        const secondary = player.player_position_in_match_2;
+        if (primary && secondary) return `${primary} / ${secondary}`;
+        return primary || "—";
+    };
+
     const totalsUnderNote = !hasAnyPlayerStats;
     const noStatsRowSpan = players.length + (totalsUnderNote ? 1 : 0);
 
@@ -372,49 +385,53 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
                                     #
                                 </th>
                                 <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-600 border-r-2 border-slate-300">
-                                    Player
+                                    {t("matches.statsTable.player")}
+                                </th>
+                                <th className="px-2 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-600 border-r-2 border-slate-300 whitespace-nowrap">
+                                    POS
                                 </th>
                                 <th
                                     colSpan={5}
                                     className="border-r-2 border-slate-300 px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500"
                                 >
-                                    Sets
+                                    {t("matches.statsTable.sets")}
                                 </th>
                                 <th
                                     colSpan={3}
                                     className="border-r-2 border-slate-300 px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500"
                                 >
-                                    Points
+                                    {t("matches.statsTable.points")}
                                 </th>
                                 <th
                                     colSpan={3}
                                     className="border-r-2 border-slate-300 px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500"
                                 >
-                                    Serve
+                                    {t("matches.statsTable.serve")}
                                 </th>
                                 <th
                                     colSpan={4}
                                     className="border-r-2 border-slate-300 px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500"
                                 >
-                                    Reception
+                                    {t("matches.statsTable.reception")}
                                 </th>
                                 <th
                                     colSpan={6}
                                     className="border-r-2 border-slate-300 px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500"
                                 >
-                                    Attack
+                                    {t("matches.statsTable.attack")}
                                 </th>
                                 <th
                                     colSpan={1}
                                     className="px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500"
                                 >
-                                    Block
+                                    {t("matches.statsTable.block")}
                                 </th>
                             </tr>
 
                             <tr className="border-b-2 border-slate-300 bg-slate-50">
                                 <th className="border-r border-slate-200 px-4 py-2 text-center text-[10px] font-semibold text-slate-600" />
                                 <th className="border-r-2 border-slate-300 px-4 py-2 text-left text-[10px] font-semibold text-slate-600" />
+                                <th className="border-r-2 border-slate-300 px-2 py-2 text-center text-[10px] font-semibold text-slate-600" />
                                 {setColumns.map((set, idx) => (
                                     <th
                                         key={`set-${set}`}
@@ -484,11 +501,12 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
                                                 href={playerPath(source, player.player_id)}
                                                 className="hover:text-estonia-blue hover:underline"
                                             >
-                                                {Array.isArray(player.players)
-                                                    ? `${player.players[0]?.first_name} ${player.players[0]?.last_name}`
-                                                    : `${player.players?.first_name} ${player.players?.last_name}`}
+                                                {getPlayerFullName(player)}
                                             </a>
                                             {player.player_position_in_match === "LIB" ? " (L)" : ""}
+                                        </td>
+                                        <td className="whitespace-nowrap border-r-2 border-slate-300 px-2 py-3 text-center text-sm text-slate-700">
+                                            {formatPlayerPositions(player)}
                                         </td>
                                         {hasAnyPlayerStats ? (
                                             <>
@@ -561,6 +579,7 @@ export function MatchStatsAllPage({ matchId, source = "men" }: { matchId: number
                                 <td className="border-r-2 border-slate-300 px-4 py-3 text-left text-slate-900">
                                     TOTALS
                                 </td>
+                                <td className="border-r-2 border-slate-300 px-2 py-3" />
                                 {!totalsUnderNote && (
                                     <>
                                 {setColumns.map((set, idx) => (

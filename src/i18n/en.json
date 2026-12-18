@@ -303,9 +303,19 @@
         "stats_players_only": "Match has player list only",
         "stats_partial": "Match has partial player statistics",
         "stats_none": "Match has no statistics",
-        "match_with_additional_sets": "Match + Additional Sets"
+        "match_with_additional_sets": "Match + Additional Sets",
+        "statsTable": {
+            "player": "Player",
+            "sets": "Sets",
+            "points": "Points",
+            "serve": "Serve",
+            "reception": "Reception",
+            "attack": "Attack",
+            "block": "Block"
+        }
     },
     "players": {
+        "nonOfficialMatches": "Non-official Matches",
         "title": "Players",
         "subtitle": "All players who have represented the Estonia Men's National Volleyball Team since 1992.",
         "totalPlayers": "Total Players",

@@ -303,9 +303,19 @@
         "stats_players_only": "Mängul on ainult mängijate nimekiri",
         "stats_partial": "Mängul on osaline mängijate statistika",
         "stats_none": "Mängul puudub statistika",
-        "match_with_additional_sets": "Mäng koos lisageimidega"
+        "match_with_additional_sets": "Mäng koos lisageimidega",
+        "statsTable": {
+            "player": "Mängija",
+            "sets": "Geimid",
+            "points": "Üldine",
+            "serve": "Serv",
+            "reception": "Vastuvõtt",
+            "attack": "Rünnak",
+            "block": "Blokk"
+        }
     },
     "players": {
+        "nonOfficialMatches": "Mitteametlikud mängud",
         "title": "Mängijad",
         "subtitle": "Kõik mängijad, kes on alates 1992. aastast esindanud Eesti meeste võrkpallikoondist.",
         "totalPlayers": "Mängijaid Kokku",
@@ -356,20 +366,20 @@
             "attackBlocked": "Rünnak blokeeritud",
             "attackEfficiency": "Rünnaku efektiivsus",
             "attackErrors": "Rünnaku vead",
-            "attackKillPct": "Tapmiste %",
-            "attackKills": "Tapmised",
+            "attackKillPct": "Rünnaku %",
+            "attackKills": "Edukad rünnakud",
             "attackTotal": "Rünnakute arv",
             "blockPoints": "Blokipunktid",
-            "breakPoints": "Murrupunktid",
+            "breakPoints": "Break points",
             "plusMinus": "+/-",
-            "points": "Punktid",
+            "points": "Punkte",
             "receptionErrors": "Vastuvõtu vead",
             "receptionExcellentPct": "Suurepärane vastuvõtt %",
             "receptionPositivePct": "Positiivne vastuvõtt %",
             "receptionTotal": "Vastuvõtud",
             "serveAces": "Serviässad",
-            "serveErrors": "Servivead",
-            "serveTotal": "Servide arv"
+            "serveErrors": "Servivigu",
+            "serveTotal": "Serve"
         },
         "statsGroup": {
             "serve": "Serv",

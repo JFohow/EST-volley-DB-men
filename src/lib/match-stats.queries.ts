@@ -22,6 +22,7 @@ export type PlayerMatchStats = {
     sets_played_all: number | null;
     on_the_bench_all: boolean;
     player_position_in_match: string | null;
+    player_position_in_match_2: string | null;
     unavailableStats: UnavailableStatField[];
     players: {
         player_id: number;
@@ -29,6 +30,8 @@ export type PlayerMatchStats = {
         last_name: string;
         position: string | null;
         photo_url: string | null;
+        previous_last_name?: string | null;
+        name_changed_on?: string | null;
     };
     player_match_stats: Array<{
         points: number | null;
@@ -89,6 +92,16 @@ const MATCH_TEAM_TOTAL_COLUMNS = [
     "block_points",
 ].join(", ");
 
+// Women's players may have changed last name; matches played before the change show the previous name.
+export function getLastNameForMatch(
+    player: { last_name: string; previous_last_name?: string | null; name_changed_on?: string | null },
+    matchDate: string,
+    source: DataSource,
+) {
+    if (source !== "women" || !player.previous_last_name || !player.name_changed_on) return player.last_name;
+    return matchDate.slice(0, 10) < player.name_changed_on.slice(0, 10) ? player.previous_last_name : player.last_name;
+}
+
 export function matchOptions(matchId: number, source: DataSource = "men") {
     return queryOptions({
         queryKey: ["match-stats", source, matchId],
@@ -120,12 +133,13 @@ export function matchOptions(matchId: number, source: DataSource = "men") {
           sets_played_all,
           on_the_bench_all,
                     player_position_in_match,
+          player_position_in_match_2,
           players (
             player_id,
             first_name,
             last_name,
             position,
-            photo_url
+            photo_url${source === "women" ? ",\n            previous_last_name,\n            name_changed_on" : ""}
           ),
                     player_match_stats (
                         points,

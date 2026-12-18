@@ -40,6 +40,7 @@ type PlayerAppearance = {
     sets_played_all: number | null;
     on_the_bench_all: boolean;
     player_position_in_match: string | null;
+    player_position_in_match_2: string | null;
     shirt_number: number | null;
     matches: RawMatchRecord | RawMatchRecord[] | null;
     player_match_stats: Array<{
@@ -137,7 +138,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
     const getLocalizedCompetition = (match: MatchRecord) =>
         currentLanguage === "et" ? match.competition : (match.competition_en ?? match.competition);
 
-    const [statsMode, setStatsMode] = useState<"official" | "competitive" | "all">("official");
+    const [statsMode, setStatsMode] = useState<"official" | "competitive" | "nonOfficial" | "all">("official");
     const [selectedYear, setSelectedYear] = useState<string[]>(["all"]);
     const [selectedCompetition, setSelectedCompetition] = useState<string[]>(["all"]);
     const [selectedOpponent, setSelectedOpponent] = useState<string[]>(["all"]);
@@ -204,6 +205,10 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
 
             if (statsMode === "competitive") {
                 return match.vm === true;
+            }
+
+            if (statsMode === "nonOfficial") {
+                return match.mam === true;
             }
 
             return true;
@@ -510,6 +515,21 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
         return Number(value.toFixed(1)).toString();
     };
 
+    const formatAppearancePositions = (appearance: PlayerAppearance) => {
+        const primary = appearance.player_position_in_match;
+        const secondary = appearance.player_position_in_match_2;
+        if (primary && secondary) return `${primary} / ${secondary}`;
+        return primary ?? "—";
+    };
+
+    // Each appearance is counted once, by its primary position. Follows the Official / Competitive / All filter.
+    const positionBreakdown = Object.entries(
+        appearanceMatchesWithStats.reduce<Record<string, number>>((acc, a) => {
+            if (a.player_position_in_match) acc[a.player_position_in_match] = (acc[a.player_position_in_match] ?? 0) + 1;
+            return acc;
+        }, {}),
+    ).sort((a, b) => b[1] - a[1]);
+
     const getSetCountFromPositions = (appearance: PlayerAppearance) => {
         const statsRows = appearance.player_match_stats ?? [];
         const stats = pickStatsRow(appearance.player_match_stats ?? [], "ALL");
@@ -729,7 +749,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
         <div>
             <header className="px-4 pb-4 pt-6 text-white sm:px-6 lg:px-14">
                 <div className="mx-auto max-w-[1480px]">
-                    <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)_320px] xl:grid-cols-[240px_minmax(0,1fr)_360px] xl:gap-8">
+                    <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)_170px_320px] xl:grid-cols-[240px_minmax(0,1fr)_180px_360px] xl:gap-8">
                         <img
                             src={
                                 player.photo_url ??
@@ -824,6 +844,20 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                             </div>
                         </div>
 
+                        <div className="flex flex-col rounded-lg border border-white/20 bg-white/5 p-3 lg:justify-self-end lg:w-full">
+                            <div className="text-center text-[12px] uppercase tracking-[0.2em] text-white/60">
+                                {t("players.appearances")}
+                            </div>
+                            <div className="mt-2 text-center font-display text-4xl">{appearanceMatchesWithStats.length}</div>
+                            <div className="mt-4 space-y-2 text-center text-sm text-white/80">
+                                {positionBreakdown.map(([position, count]) => (
+                                    <div key={position}>
+                                        <span className="font-semibold text-white">{count}</span> - {position}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
                         <div className="space-y-4 lg:justify-self-end lg:w-full lg:max-w-[360px]">
                             <InfoCard
                                 title={t("players.national_team_debut")}
@@ -846,16 +880,21 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
             <main className="mx-auto max-w-[1480px] px-4 pb-10 pt-4 sm:px-6 lg:px-14">
                 <section className="mb-10">
                     <div className="mb-6 grid gap-2">
-                        <div className="grid grid-cols-3 gap-2">
-                            {(["official", "competitive", "all"] as const).map((mode) => (
+                        <div className="grid grid-cols-4 gap-2">
+                            {(
+                                [
+                                    { mode: "official", label: t("common.official") },
+                                    { mode: "competitive", label: t("common.competitive") },
+                                    { mode: "nonOfficial", label: t("players.nonOfficialMatches") },
+                                    { mode: "all", label: t("common.allMatches") },
+                                ] as const
+                            ).map(({ mode, label }) => (
                                 <button
                                     key={mode}
                                     onClick={() => setStatsMode(mode)}
                                     className={`flex h-10 items-center justify-center rounded-full border px-2 text-[11px] font-semibold uppercase tracking-[0.08em] transition sm:text-xs ${statsMode === mode ? "border-estonia-blue bg-estonia-blue text-white" : "border-white/35 bg-white/10 text-white hover:bg-white/20"}`}
                                 >
-                                    {t(
-                                        `common.${mode === "official" ? "official" : mode === "competitive" ? "competitive" : "allMatches"}`,
-                                    )}
+                                    {label}
                                 </button>
                             ))}
                         </div>
@@ -1235,7 +1274,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                             </MatchLink>
                                         </td>
                                         <td className="px-3 py-2.5 text-sm text-white/85">{getLocalizedCompetition(match) ?? "—"}</td>
-                                        <td className="px-3 py-2.5 text-center text-sm text-white/85">{a.player_position_in_match ?? "—"}</td>
+                                        <td className="px-3 py-2.5 text-center text-sm text-white/85">{formatAppearancePositions(a)}</td>
                                         <td className="px-3 py-2.5 text-center text-sm text-white/85">{getSetCountFromPositions(a)}</td>
                                     </tr>
                                 );
