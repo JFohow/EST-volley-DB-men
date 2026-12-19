@@ -568,17 +568,8 @@ export function HomePage({ source = "men" }: { source?: HomeSource }) {
   }, [source]);
 
   const blocks = {
-    title: (
-      <div className="min-w-0">
-        <h1 className="font-display text-4xl uppercase leading-tight sm:text-5xl">
-          {t(source === "women" ? "home.womenTitle" : "home.title")}{" "}
-          <span className="text-[#2563EB]">{t("home.titleAccent")}</span>
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm text-slate-300 sm:text-base">{t("home.heroSubtitle")}</p>
-      </div>
-    ),
     counter: (
-      <section className="w-full rounded-xl border border-white/25 bg-white/5 p-4 shadow-sm backdrop-blur-[2px] sm:p-5 lg:w-[30rem] lg:shrink-0">
+      <section className="w-full rounded-xl border border-white/25 bg-white/5 p-2.5 shadow-sm backdrop-blur-[2px] sm:p-3">
         <div className="grid grid-cols-2 gap-2">
           {([
             ["official", t("matches.officialMatches")],
@@ -652,13 +643,6 @@ export function HomePage({ source = "men" }: { source?: HomeSource }) {
 
   return (
     <div className="min-h-screen text-slate-900" style={HOME_HERO_BACKGROUND}>
-      <section className="relative overflow-hidden text-white">
-        <div className="relative mx-auto flex max-w-7xl flex-col gap-4 px-4 py-3 sm:px-6 sm:py-4 lg:flex-row lg:items-stretch lg:justify-between">
-          <div className="min-w-0 px-5 py-2 lg:flex-1">{blocks.title}</div>
-          <div className="w-full lg:w-[30rem] lg:shrink-0">{blocks.counter}</div>
-        </div>
-      </section>
-
       {/* Main */}
       <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-5">
         {isAdmin && (
@@ -709,10 +693,13 @@ export function HomePage({ source = "men" }: { source?: HomeSource }) {
         }
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_30rem] lg:gap-5">
-          <div className="order-2 min-w-0 rounded-xl border border-white/25 p-4 sm:p-5 lg:order-none">
+          <div className="order-1 min-w-0 rounded-xl border border-white/25 p-4 sm:p-5 lg:order-none lg:pt-3">
             {blocks.recent}
           </div>
-          <aside className="order-1 min-w-0 lg:order-none">{blocks.rotating}</aside>
+          <aside className="order-2 min-w-0 space-y-4 lg:order-none">
+            {blocks.counter}
+            {blocks.rotating}
+          </aside>
         </div>
       </main>
     </div>
@@ -737,7 +724,7 @@ function LeaderPanel({ title, leaders }: { title: string; leaders: RotatingLeade
   }
 
   return (
-    <section className="flex flex-col rounded-xl border border-white/25 bg-white/5 p-4 shadow-sm backdrop-blur-[2px] sm:p-5">
+    <section className="flex flex-col rounded-xl border border-white/25 bg-white/5 p-2.5 shadow-sm backdrop-blur-[2px] sm:p-3">
       <div className="grid grid-cols-[1.5rem_1fr_1.5rem] items-center gap-2">
         {count > 1 ? (
           <button
@@ -833,10 +820,10 @@ function MatchRow({ match, source = "men" }: { match: RecentMatch; source?: Home
   const scoreTarget = matchPath(source, match.match_id, matchType === "MAM");
   return (
     <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04] text-white transition hover:bg-white/[0.07]">
-      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pb-4 pt-5 sm:gap-6 sm:px-8 sm:pb-5 sm:pt-6">
+      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pb-2 pt-2.5 sm:gap-6 sm:px-8 sm:pb-2.5 sm:pt-3">
         <div className="flex min-w-0 flex-col items-center text-center">
           <div className="text-4xl leading-none drop-shadow-lg sm:text-6xl">{getCountryFlag("Estonia")}</div>
-          <p className="mt-2 text-xs font-bold uppercase tracking-wide sm:text-base">{t("common.estonia")}</p>
+          <p className="mt-1 text-xs font-bold uppercase tracking-wide sm:text-base">{t("common.estonia")}</p>
         </div>
 
         <div className="flex flex-col items-center text-center">
@@ -879,11 +866,11 @@ function MatchRow({ match, source = "men" }: { match: RecentMatch; source?: Home
           <div className="text-4xl leading-none drop-shadow-lg sm:text-6xl">
             {getCountryFlag(match.opponent_en ?? match.opponent)}
           </div>
-          <p className="mt-2 w-full truncate text-xs font-bold uppercase tracking-wide sm:text-base">{opponent}</p>
+          <p className="mt-1 w-full truncate text-xs font-bold uppercase tracking-wide sm:text-base">{opponent}</p>
         </div>
       </div>
 
-      <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-white/10 bg-black/20 px-4 py-2.5 text-xs text-slate-200 sm:px-8">
+      <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-white/10 bg-black/20 px-4 py-1.5 text-xs text-slate-200 sm:px-8">
         <span className="min-w-0 truncate">
           {new Date(match.match_date).toLocaleDateString(currentLanguage === "et" ? "et-EE" : "en-GB", {
             day: "numeric",

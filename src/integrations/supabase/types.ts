@@ -266,6 +266,7 @@ export type Database = {
           match_id: number
           match_type: Database["public"]["Enums"]["match_type"]
           notes: string | null
+          notes_en: string | null
           opponent: string
           opponent_en: string | null
           opponent_sets: number
@@ -287,6 +288,7 @@ export type Database = {
           match_id?: number
           match_type: Database["public"]["Enums"]["match_type"]
           notes?: string | null
+          notes_en?: string | null
           opponent: string
           opponent_en?: string | null
           opponent_sets?: number
@@ -308,6 +310,7 @@ export type Database = {
           match_id?: number
           match_type?: Database["public"]["Enums"]["match_type"]
           notes?: string | null
+          notes_en?: string | null
           opponent?: string
           opponent_en?: string | null
           opponent_sets?: number

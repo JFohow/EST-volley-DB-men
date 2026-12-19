@@ -14,6 +14,7 @@ export type MatchListItem = {
   city: string | null;
   city_en: string | null;
   notes: string | null;
+  notes_en: string | null;
   estonia_sets: number;
   opponent_sets: number;
   vm: boolean | null;
@@ -69,7 +70,7 @@ async function fetchAllMatches(db: typeof supabase): Promise<MatchListItem[]> {
     const { data: page, error } = await db
       .from("matches")
       .select(
-        "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, notes, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, additional_sets_count, match_sets(set_number, estonia_points, opponent_points), match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)",
+        "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, notes, notes_en, estonia_sets, opponent_sets, vm, am, mam, has_additional_sets, additional_sets_count, match_sets(set_number, estonia_points, opponent_points), match_unavailable_stats(points_unavailable, block_points_unavailable, plus_minus_unavailable, break_points_unavailable, serve_total_unavailable, serve_aces_unavailable, serve_errors_unavailable, reception_total_unavailable, reception_errors_unavailable, reception_positive_pct_unavailable, reception_excellent_pct_unavailable, attack_total_unavailable, attack_errors_unavailable, attack_blocked_unavailable, attack_kills_unavailable)",
       )
       .order("match_date", { ascending: false })
       .order("match_id", { ascending: false })

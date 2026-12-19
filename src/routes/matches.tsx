@@ -335,7 +335,7 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
               </div>
             </div>
 
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))]">
               <MultiSelect
                 options={yearOptions.map((y) => ({ value: y, label: y }))}
                 value={selectedYear}
@@ -373,16 +373,21 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
                 }
               >
                 <SelectTrigger
-                  className="w-full border-white/20 bg-white/10 text-white tracking-wide capitalize backdrop-blur-sm hover:bg-white/20 data-[placeholder]:text-white/70"
+                  className="h-10 w-full min-w-0 rounded-md border-white/20 bg-white/10 px-3 text-left text-sm text-white backdrop-blur-sm transition hover:border-white/30 hover:bg-white/20 [&>svg]:hidden"
                   aria-label={t("matches.filters.statisticsCoverage")}
                 >
-                  <SelectValue placeholder={t("matches.filters.allStatistics")} />
+                  <span
+                    className={`flex-1 truncate ${statisticsCoverageFilter === "all" ? "text-white/70" : "text-white"}`}
+                  >
+                    <SelectValue placeholder={t("matches.filters.allStatistics")} />
+                  </span>
+                  <span className="text-xs text-white/60">▾</span>
                 </SelectTrigger>
                 <SelectContent className="border-white/20 bg-[#071A3B] text-white">
-                  <SelectItem className="capitalize focus:bg-white/10 focus:text-white" value="all">{t("matches.filters.allStatistics")}</SelectItem>
-                  <SelectItem className="capitalize focus:bg-white/10 focus:text-white" value="full">{t("matches.filters.fullStatistics")}</SelectItem>
-                  <SelectItem className="capitalize focus:bg-white/10 focus:text-white" value="partial">{t("matches.filters.partialStatistics")}</SelectItem>
-                  <SelectItem className="capitalize focus:bg-white/10 focus:text-white" value="none">{t("matches.filters.withoutStatistics")}</SelectItem>
+                  <SelectItem className="focus:bg-white/10 focus:text-white" value="all">{t("matches.filters.allStatistics")}</SelectItem>
+                  <SelectItem className="focus:bg-white/10 focus:text-white" value="full">{t("matches.filters.fullStatistics")}</SelectItem>
+                  <SelectItem className="focus:bg-white/10 focus:text-white" value="partial">{t("matches.filters.partialStatistics")}</SelectItem>
+                  <SelectItem className="focus:bg-white/10 focus:text-white" value="none">{t("matches.filters.withoutStatistics")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -390,7 +395,7 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
 
           {selectedOpponentRecord ? (
             <div className="mb-6 rounded-xl border border-white/15 bg-white/5 p-4">
-              <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-white/60">
+              <div className="mb-3 text-center text-sm font-bold uppercase tracking-[0.18em] text-white/60">
                 {t("matches.opponentRecordTitle", { opponent: selectedOpponentRecord.label })}
               </div>
               <div className="grid gap-4 sm:grid-cols-4">
@@ -552,7 +557,7 @@ function MatchRow({
   const hasAdditionalSets = match.has_additional_sets && additionalSetScores !== "";
   const scoreTarget = matchPath(source, match.match_id, matchType === "ALL" && !!hasAdditionalSets);
   const statsTarget = matchPath(source, match.match_id);
-  const detailLine = match.notes;
+  const detailLine = currentLanguage === "et" ? match.notes : (match.notes_en ?? match.notes);
   const statsIconClass =
     getUnavailableStatSet(match.match_unavailable_stats).size > 0 ||
     match.statsCoverage === "partial"
@@ -628,7 +633,7 @@ function MatchRow({
       </div>
 
       {detailLine ? (
-        <div className="col-span-13 text-center text-xs italic text-white/50">{detailLine}</div>
+        <div className="col-span-13 text-center text-xs font-semibold text-amber-300">{detailLine}</div>
       ) : null}
     </li>
   );

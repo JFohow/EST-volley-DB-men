@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitch } from "@/components/site-nav";
+import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -17,19 +18,39 @@ export const Route = createFileRoute("/")({
 });
 
 const cardClass =
-  "group block h-full rounded-2xl bg-estonia-dark px-2 py-4 text-center text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:px-8 sm:py-8";
+  "group block h-full rounded-2xl bg-white px-2 py-4 text-center text-estonia-dark shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:px-8 sm:py-8";
+
+function TeamIcon({ src }: { src: string }) {
+  return (
+    <div
+      aria-hidden
+      className="h-full max-h-full w-full max-w-full"
+      style={{
+        backgroundColor: "#002d54",
+        WebkitMaskImage: `url(${src})`,
+        maskImage: `url(${src})`,
+        WebkitMaskSize: "contain",
+        maskSize: "contain",
+        WebkitMaskRepeat: "no-repeat",
+        maskRepeat: "no-repeat",
+        WebkitMaskPosition: "center",
+        maskPosition: "center",
+      }}
+    />
+  );
+}
 
 function PreviewPage() {
   const { t } = useTranslation();
 
   return (
-    <main className="flex min-h-screen flex-col bg-white">
+    <main className="flex min-h-screen flex-col text-white" style={HOME_HERO_BACKGROUND}>
       <header className="px-4 pt-6 text-center sm:pt-10">
-        <h1 className="mx-auto max-w-4xl font-display text-3xl uppercase italic leading-tight text-estonia-dark sm:text-5xl">
+        <h1 className="mx-auto max-w-4xl font-display text-3xl uppercase italic leading-tight text-white sm:text-5xl">
           {t("preview.title")}
-          <span className="block text-estonia-blue">{t("preview.titleAccent")}</span>
+          <span className="block text-sky-200">{t("preview.titleAccent")}</span>
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-slate-600 sm:text-base">
+        <p className="mx-auto mt-4 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-white/80 sm:text-base">
           {t("home.subtitle")}
         </p>
       </header>
@@ -38,11 +59,7 @@ function PreviewPage() {
         <div>
           <Link to="/men" className={cardClass}>
             <div className="flex h-[9.5rem] w-full items-center justify-center md:h-[12.5rem]">
-              <img
-                src="/team-icon-men.png"
-                alt=""
-                className="max-h-full max-w-full object-contain"
-              />
+              <TeamIcon src="/team-icon-men.png" />
             </div>
             <h2 className="mt-2 font-display text-base uppercase sm:mt-3 sm:text-2xl">{t("preview.men")}</h2>
           </Link>
@@ -51,11 +68,7 @@ function PreviewPage() {
         <div>
           <Link to="/women" className={cardClass}>
             <div className="flex h-[9.5rem] w-full items-center justify-center md:h-[12.5rem]">
-              <img
-                src="/team-icon-women.png"
-                alt=""
-                className="max-h-full max-w-full object-contain"
-              />
+              <TeamIcon src="/team-icon-women.png" />
             </div>
             <h2 className="mt-2 font-display text-base uppercase sm:mt-3 sm:text-2xl">{t("preview.women")}</h2>
           </Link>
@@ -66,7 +79,7 @@ function PreviewPage() {
         <LanguageSwitch variant="light" />
       </section>
 
-      <footer className="mt-auto border-t border-slate-200 py-4 text-center text-sm text-slate-500">
+      <footer className="mt-auto border-t border-white/15 py-4 text-center text-sm text-white/60">
         © Fohow 2026
       </footer>
     </main>

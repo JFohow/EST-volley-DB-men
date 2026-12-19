@@ -1,5 +1,16 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, CircleHelp, ClipboardList, House, ListOrdered, Trophy, Users } from "lucide-react";
+import {
+  BarChart3,
+  CalendarDays,
+  ChevronDown,
+  CircleHelp,
+  ClipboardList,
+  ListOrdered,
+  Mars,
+  Trophy,
+  Users,
+  Venus,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { CSSProperties } from "react";
 import i18n from "@/i18n";
@@ -12,28 +23,37 @@ function TeamSwitcher() {
   const menuLinkClass =
     "block whitespace-nowrap px-4 py-2 text-xs font-medium uppercase tracking-wide transition-colors hover:bg-white/10 hover:text-[#2563EB] sm:text-sm";
 
+  const TeamIcon = isWomen ? Venus : Mars;
+
   return (
-    <div className="group relative">
+    <div className="group relative flex items-center gap-1">
+      <div className="relative">
+        <Link
+          to={isWomen ? "/women" : "/men"}
+          className="flex items-center gap-2 font-display text-xl uppercase tracking-tight transition-colors hover:text-[#2563EB] sm:text-2xl"
+        >
+          <TeamIcon className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+          <span>{isWomen ? t("preview.women") : t("preview.men")}</span>
+        </Link>
+        <div className="invisible absolute left-0 top-full z-50 min-w-full opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+          <div className="flex flex-col rounded-b-md bg-[#071A3B] pb-2 shadow-lg">
+            <Link to="/men" className={menuLinkClass}>
+              {t("preview.men")}
+            </Link>
+            <Link to="/women" className={menuLinkClass}>
+              {t("preview.women")}
+            </Link>
+          </div>
+        </div>
+      </div>
       <button
         type="button"
         aria-haspopup="menu"
-        className="flex items-center gap-2 font-display text-xl uppercase tracking-tight sm:text-2xl"
+        aria-label={t("nav.switchTeam")}
+        className="flex items-center justify-center p-1 transition-colors hover:text-[#2563EB]"
       >
-        <span>{isWomen ? t("preview.women") : t("preview.men")}</span>
-        <span aria-hidden="true" className="text-xs opacity-70">
-          ▾
-        </span>
+        <ChevronDown className="h-6 w-6 shrink-0" strokeWidth={2.25} aria-hidden="true" />
       </button>
-      <div className="invisible absolute left-0 top-full z-50 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-        <div className="flex flex-col rounded-b-md bg-[#071A3B] pb-2 shadow-lg">
-          <Link to="/men" className={menuLinkClass}>
-            {t("preview.men")}
-          </Link>
-          <Link to="/women" className={menuLinkClass}>
-            {t("preview.women")}
-          </Link>
-        </div>
-      </div>
     </div>
   );
 }
@@ -55,16 +75,6 @@ export function SiteNav() {
         <TeamSwitcher />
         <div className="order-3 w-full sm:order-none sm:w-auto">
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium uppercase tracking-wide opacity-80 sm:gap-6 sm:text-sm">
-            <Link
-              to={isWomen ? "/women" : "/men"}
-              activeOptions={{ exact: true }}
-              className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
-              activeProps={{ className: "flex items-center gap-2 text-[#2563EB]" }}
-            >
-              <House className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
-              {t("nav.home")}
-            </Link>
-
             <Link
               to={isWomen ? "/women/matches" : "/matches"}
               className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"

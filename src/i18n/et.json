@@ -1,5 +1,6 @@
 {
     "nav": {
+        "switchTeam": "Vaheta koondist",
         "home": "Avaleht",
         "matches": "Mängud",
         "players": "Mängijad",
