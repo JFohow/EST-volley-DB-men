@@ -5,6 +5,7 @@ import {
   ChevronDown,
   CircleHelp,
   ClipboardList,
+  ExternalLink,
   ListOrdered,
   Mars,
   Trophy,
@@ -15,6 +16,8 @@ import { useTranslation } from "react-i18next";
 import type { CSSProperties } from "react";
 import i18n from "@/i18n";
 import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
+
+const CLUB_STATS_URL = "https://estvolley.lovable.app/";
 
 function TeamSwitcher() {
   const { t } = useTranslation();
@@ -140,6 +143,16 @@ export function SiteNav() {
                   <CircleHelp className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
                   {t("nav.trivia")}
                 </Link>
+
+                <a
+                  href={CLUB_STATS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                >
+                  <ExternalLink className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.clubStats")}
+                </a>
               </>
             ) : (
               <>
@@ -190,6 +203,15 @@ export function SiteNav() {
                   {t("nav.trivia")}
                 </Link>
 
+                <a
+                  href={CLUB_STATS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
+                >
+                  <ExternalLink className={NAV_ICON_CLASS} strokeWidth={2} aria-hidden="true" />
+                  {t("nav.clubStats")}
+                </a>
               </>
             )}
           </div>

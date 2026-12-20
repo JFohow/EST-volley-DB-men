@@ -10,7 +10,8 @@
         "gameHighsByNation": "Koondise rekordid",
         "totalTop": "Edetabelid",
         "statistics": "Statistika",
-        "trivia": "Trivia"
+        "trivia": "Trivia",
+        "clubStats": "Klubistatistika"
     },
     "gameHighs": {
         "title": "Mängu maksimumid",
@@ -328,6 +329,7 @@
         "search": "Otsi mängijat...",
         "noPlayersFound": "Mängijaid ei leitud",
         "appearances": "Mänge",
+        "appearancesWithStatsLabel": "Mänge statistikaga",
         "apps": "Kokku",
         "gamesPlayed": "Platsil",
         "gp": "Mängis",
@@ -362,6 +364,7 @@
         },
         "statsField": {
             "stat": "Stat",
+            "category": "Kategooria",
             "average": "Keskmine",
             "total": "Kokku",
             "attackBlocked": "Rünnak blokeeritud",

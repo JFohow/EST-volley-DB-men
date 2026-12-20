@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import MultiSelect from "@/components/ui/multi-select";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
+import { getCountryFlag } from "@/lib/country-flags";
 import { calculateAge, formatDateDMY } from "@/lib/format-date";
 import { fetchPlayer } from "@/lib/players.queries";
 import { matchPath, type DataSource } from "@/lib/data-source";
@@ -11,6 +12,9 @@ import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match
 import { pickStatsRow } from "@/lib/stats-version";
 import { useTranslation } from "react-i18next";
 import { Cake, Hand, MapPin, Ruler, Shirt, Volleyball } from "lucide-react";
+
+// Returned by getCountryFlag for names it doesn't recognise (e.g. club names).
+const UNKNOWN_FLAG = "🌍";
 
 const INFO_ICON_CLASS = "h-4 w-4 shrink-0 text-[#3988E9]";
 
@@ -214,6 +218,12 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
             return true;
         });
     }, [appearances, statsMode]);
+
+    const appearancesWithStatsCount = useMemo(
+        () => appearanceMatchesWithStats.filter((a) => pickStatsRowForMode(a.player_match_stats) !== null).length,
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [appearanceMatchesWithStats, statsMode],
+    );
 
     const yearOptions = useMemo(() => {
         const values = new Set<string>();
@@ -845,10 +855,19 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                         </div>
 
                         <div className="flex flex-col rounded-lg border border-white/20 bg-white/5 p-3 lg:justify-self-end lg:w-full">
-                            <div className="text-center text-[12px] uppercase tracking-[0.2em] text-white/60">
-                                {t("players.appearances")}
+                            <div className="flex flex-col items-center">
+                                <div className="font-display text-4xl">{appearanceMatchesWithStats.length}</div>
+                                <div className="mt-1 text-center text-[11px] uppercase tracking-[0.15em] text-white/60">
+                                    {t("players.appearances")}
+                                </div>
                             </div>
-                            <div className="mt-2 text-center font-display text-4xl">{appearanceMatchesWithStats.length}</div>
+                            <div className="my-3 h-px w-full bg-white/20" aria-hidden="true" />
+                            <div className="flex flex-col items-center">
+                                <div className="font-display text-4xl">{appearancesWithStatsCount}</div>
+                                <div className="mt-1 text-center text-[11px] uppercase tracking-[0.15em] text-white/60">
+                                    {t("players.appearancesWithStatsLabel")}
+                                </div>
+                            </div>
                             <div className="mt-4 space-y-2 text-center text-sm text-white/80">
                                 {positionBreakdown.map(([position, count]) => (
                                     <div key={position}>
@@ -863,6 +882,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                 title={t("players.national_team_debut")}
                                 date={debutMatchRecord?.match_date}
                                 opponent={debutOpponent ?? undefined}
+                                opponentFlagName={debutMatchRecord?.opponent_en ?? debutMatchRecord?.opponent}
                                 competition={debutCompetition ?? undefined}
                             />
 
@@ -870,6 +890,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                 title={t("players.last_match")}
                                 date={lastMatchRecord?.match_date}
                                 opponent={lastOpponent ?? undefined}
+                                opponentFlagName={lastMatchRecord?.opponent_en ?? lastMatchRecord?.opponent}
                                 competition={lastCompetition ?? undefined}
                             />
                         </div>
@@ -899,7 +920,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                             ))}
                         </div>
 
-                        <div className="grid gap-2 sm:grid-cols-3">
+                        <div className="grid grid-cols-4 gap-2">
                             <div>
                                 <span className="sr-only">{t("players.statsFilter.year")}</span>
                                 <MultiSelect
@@ -940,17 +961,18 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                     className="w-full"
                                 />
                             </div>
-                        </div>
-                        <div className="mt-2">
-                            <label className="sr-only">{t("players.statsFilter.matches")}</label>
-                            <MultiSelect
-                                options={matchOptions.map((m) => ({ value: String(m.id), label: m.label }))}
-                                value={selectedMatches}
-                                onChange={(v) => setSelectedMatches(v)}
-                                placeholder={t("players.statsFilter.matches")}
-                                className="w-full"
-                                maxDisplay={2}
-                            />
+
+                            <div>
+                                <label className="sr-only">{t("players.statsFilter.matches")}</label>
+                                <MultiSelect
+                                    options={matchOptions.map((m) => ({ value: String(m.id), label: m.label }))}
+                                    value={selectedMatches}
+                                    onChange={(v) => setSelectedMatches(v)}
+                                    placeholder={t("players.statsFilter.matches")}
+                                    className="w-full"
+                                    maxDisplay={2}
+                                />
+                            </div>
                         </div>
                     </div>
 
@@ -1062,7 +1084,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                             <thead className="bg-white/5">
                                 <tr className="border-b border-white/15">
                                     <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
-                                        {t("players.statsField.stat")}
+                                        {t("players.statsField.category")}
                                     </th>
                                     <th className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
                                         {t("gameHighs.table.value")}
@@ -1188,7 +1210,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                                                         return (
                                                                             <tr key={`${item.field}-${topAppearance.appearance_id}-${index}`} className="border-t border-white/10">
                                                                                 <td className="px-2 py-2 text-sm text-white/70">
-                                                                                    #{index + 1}
+                                                                                    {index + 1}
                                                                                 </td>
                                                                                 <td className="px-2 py-2 text-center text-sm font-semibold text-white">
                                                                                     {formatStatValue(item.field, entry.value)}
@@ -1323,13 +1345,20 @@ export function InfoCard({
     title,
     date,
     opponent,
+    opponentFlagName,
     competition,
 }: {
     title: string;
     date?: string;
     opponent?: string;
+    opponentFlagName?: string;
     competition?: string;
 }) {
+    const flag = getCountryFlag(opponentFlagName ?? opponent);
+    const opponentLabel = opponent
+        ? [flag === UNKNOWN_FLAG ? null : flag, opponent].filter(Boolean).join(" ")
+        : "N/A";
+
     return (
         <div className="rounded-lg border border-white/20 bg-white/5 p-3">
             <div className="text-center text-[12px] uppercase tracking-[0.2em] text-white/60">
@@ -1341,7 +1370,7 @@ export function InfoCard({
                     {date ? formatDateDMY(date) : "N/A"}
                 </div>
 
-                <div className="mt-1 text-sm text-white/80">{opponent ? `vs ${opponent}` : "N/A"}</div>
+                <div className="mt-1 text-base font-bold leading-5 text-white/90">{opponentLabel}</div>
 
                 <div className="mt-1 text-xs text-white/60">{competition ?? "N/A"}</div>
             </div>

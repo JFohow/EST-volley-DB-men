@@ -10,7 +10,8 @@
         "gameHighsByNation": "National Team Records",
         "totalTop": "Total TOP",
         "statistics": "Statistics",
-        "trivia": "Trivia"
+        "trivia": "Trivia",
+        "clubStats": "Club Stats"
     },
     "gameHighs": {
         "title": "Game Highs",
@@ -328,6 +329,7 @@
         "search": "Search player...",
         "noPlayersFound": "No players found",
         "appearances": "Appearances",
+        "appearancesWithStatsLabel": "Appearances with stats",
         "apps": "Apps",
         "gp": "Played",
         "gamesPlayed": "Games Played",
@@ -362,6 +364,7 @@
         },
         "statsField": {
             "stat": "Stat",
+            "category": "Category",
             "average": "Average",
             "total": "Total",
             "attackBlocked": "Attack Blocked",
