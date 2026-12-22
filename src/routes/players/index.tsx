@@ -75,7 +75,9 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
         let result = players;
 
         if (q) {
-            result = result.filter((p) => `${p.first_name} ${p.last_name}`.toLowerCase().includes(q));
+            result = result.filter((p) =>
+                `${p.first_name} ${p.last_name} ${p.previous_last_name ?? ""}`.toLowerCase().includes(q),
+            );
         }
 
         if (selectedPositions.length > 0) {
