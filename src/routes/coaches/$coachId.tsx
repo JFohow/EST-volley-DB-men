@@ -31,7 +31,7 @@ export function CoachPage({ coachId, source = "men" }: { coachId: number; source
     const coach = data.coach;
     const matches = data.matches;
     const currentLanguage = i18n.language?.startsWith("et") ? "et" : "en";
-    const [matchMode, setMatchMode] = useState<"official" | "competitive" | "all">("official");
+    const [matchMode, setMatchMode] = useState<"official" | "competitive" | "nonOfficial" | "all">("official");
 
     const formatDate = (dateString: string | null): string => {
         if (!dateString) return "-";
@@ -109,14 +109,17 @@ export function CoachPage({ coachId, source = "men" }: { coachId: number; source
 
     const officialMatches = matches.filter((m) => m.am);
     const competitiveMatches = matches.filter((m) => m.vm);
-    const allMatches = matches.filter((m) => m.am || m.mam);
+    const nonOfficialMatches = matches.filter((m) => m.mam);
+    const allMatches = matches;
 
     const filteredMatches =
         matchMode === "official"
             ? officialMatches
             : matchMode === "competitive"
                 ? competitiveMatches
-                : allMatches;
+                : matchMode === "nonOfficial"
+                    ? nonOfficialMatches
+                    : allMatches;
 
     const sortedFilteredMatches = useMemo(
         () =>
@@ -130,6 +133,7 @@ export function CoachPage({ coachId, source = "men" }: { coachId: number; source
 
     const officialSummary = buildSummary(officialMatches);
     const competitiveSummary = buildSummary(competitiveMatches);
+    const nonOfficialSummary = buildSummary(nonOfficialMatches);
     const allSummary = buildSummary(allMatches);
 
     const dateLabel = currentLanguage === "et" ? "Kuupäev" : "Date";
@@ -183,7 +187,7 @@ export function CoachPage({ coachId, source = "men" }: { coachId: number; source
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-3 lg:w-[680px] lg:self-start">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[760px] lg:self-start">
                             <ResultCard
                                 title={officialGamesLabel}
                                 total={officialSummary.total}
@@ -193,6 +197,11 @@ export function CoachPage({ coachId, source = "men" }: { coachId: number; source
                                 title={competitiveGamesLabel}
                                 total={competitiveSummary.total}
                                 winPct={formatPercent(competitiveSummary.winPct)}
+                            />
+                            <ResultCard
+                                title={t("players.nonOfficialMatches")}
+                                total={nonOfficialSummary.total}
+                                winPct={formatPercent(nonOfficialSummary.winPct)}
                             />
                             <ResultCard
                                 title={allGamesLabel}
@@ -205,21 +214,24 @@ export function CoachPage({ coachId, source = "men" }: { coachId: number; source
             </header>
 
             <main className="mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10">
-                <div className="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    {(["official", "competitive", "all"] as const).map((mode) => (
+                <div className="mb-6 grid grid-cols-4 gap-2">
+                    {(
+                        [
+                            { mode: "official", label: officialGamesLabel },
+                            { mode: "competitive", label: competitiveGamesLabel },
+                            { mode: "nonOfficial", label: t("players.nonOfficialMatches") },
+                            { mode: "all", label: allGamesLabel },
+                        ] as const
+                    ).map(({ mode, label }) => (
                         <button
                             key={mode}
                             onClick={() => setMatchMode(mode)}
-                            className={`flex h-10 items-center justify-center rounded-full border px-3 text-xs font-semibold uppercase tracking-[0.18em] transition ${matchMode === mode
+                            className={`flex h-10 items-center justify-center rounded-full border px-2 text-[11px] font-semibold uppercase tracking-[0.08em] transition sm:text-xs ${matchMode === mode
                                 ? "border-estonia-blue bg-estonia-blue text-white"
                                 : "border-white/35 bg-white/10 text-white hover:bg-white/20"
                                 }`}
                         >
-                            {mode === "official"
-                                ? officialGamesLabel
-                                : mode === "competitive"
-                                    ? competitiveGamesLabel
-                                    : allGamesLabel}
+                            {label}
                         </button>
                     ))}
                 </div>
@@ -291,12 +303,13 @@ function ResultCard({
     winPct: string;
 }) {
     return (
-        <div className="flex h-full min-h-[8.5rem] flex-col items-center justify-between rounded-2xl border border-white/15 bg-white/5 p-4 text-center">
-            <div className="flex h-8 items-center text-[11px] font-bold uppercase leading-tight tracking-[0.12em] text-white/55">
+        <div className="relative flex h-full min-h-[9.5rem] flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-4 text-center shadow-lg shadow-black/20">
+            <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-estonia-blue/70 to-transparent" />
+            <div className="flex h-10 items-center text-xs font-bold uppercase leading-tight tracking-[0.12em] text-white/70">
                 {title}
             </div>
-            <div className="text-3xl font-black leading-none text-white">{total}</div>
-            <div className="text-sm font-bold text-white/85">{winPct}</div>
+            <div className="text-4xl font-black leading-none text-white">{total}</div>
+            <div className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white/90">{winPct}</div>
         </div>
     );
 }

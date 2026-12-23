@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { womenSupabase } from "@/integrations/supabase/women-client";
 import type { MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
-import { pickStatsRow } from "@/lib/stats-version";
+import { pickStatsRowForScope } from "@/lib/stats-version";
 
 export const statisticsFields = [
     "points",
@@ -40,6 +40,7 @@ type CountsRecord = Record<StatisticsField, number>;
 
 export type StatisticsGroup = {
     appearances: number;
+    matchesWithStats: number;
     sets: number;
     setsStarted: number;
     totals: TotalsRecord;
@@ -131,6 +132,7 @@ export function createGroup(): StatisticsGroup {
 
     return {
         appearances: 0,
+        matchesWithStats: 0,
         sets: 0,
         setsStarted: 0,
         totals,
@@ -288,13 +290,14 @@ export function firstRelation<T>(value: T | T[] | null): T | null {
 
 export function pickAppearanceStats(
     value: AppearanceStatsRow | AppearanceStatsRow[] | null,
+    match: Pick<StatisticsMatchRow, "estonia_sets" | "opponent_sets"> | null,
     mode: StatisticsMode
 ): AppearanceStatsRow | null {
     if (!value) return null;
 
     const rows = Array.isArray(value) ? value : [value];
 
-    return pickStatsRow(rows, mode === "all" ? "ALL" : "AM");
+    return pickStatsRowForScope(rows, match, mode === "all" ? "all" : "official");
 }
 
 export function getDisplayValue(group: StatisticsGroup, field: StatisticsField): number {

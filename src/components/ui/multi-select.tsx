@@ -10,6 +10,7 @@ export default function MultiSelect<T extends { value: string; label: string }>(
     className = "",
     maxHeight = 200,
     searchable = true,
+    align = "left",
 }: {
     options: T[];
     value: string[];
@@ -19,6 +20,7 @@ export default function MultiSelect<T extends { value: string; label: string }>(
     className?: string;
     maxHeight?: number;
     searchable?: boolean;
+    align?: "left" | "center";
 }) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
@@ -53,10 +55,11 @@ export default function MultiSelect<T extends { value: string; label: string }>(
             <button
                 type="button"
                 onClick={() => setOpen((s) => !s)}
-                className="h-10 w-full rounded-md border border-white/20 bg-white/10 px-3 text-left text-sm backdrop-blur-sm transition hover:border-white/30 hover:bg-white/20"
+                className={`h-10 w-full rounded-md border border-white/20 bg-white/10 px-3 text-sm backdrop-blur-sm transition hover:border-white/30 hover:bg-white/20 ${align === "center" ? "relative text-center" : "text-left"}`}
             >
-                <div className="flex items-center gap-2">
-                    <div className="flex-1 truncate text-white">
+                <div className={`flex items-center gap-2 ${align === "center" ? "justify-center" : ""}`}>
+                    <div className={`${align === "center" ? "text-center" : "flex-1"} truncate text-white`}>
+
                         {value.length === 0 || (value.length === 1 && value[0] === "all") ? (
                             <span className="text-white/70">{placeholder ?? "Select..."}</span>
                         ) : (
@@ -78,8 +81,7 @@ export default function MultiSelect<T extends { value: string; label: string }>(
                             </span>
                         )}
                     </div>
-                    <div className="text-white/60 text-xs">▾</div>
-                </div>
+                    <div className={`text-white/60 text-xs ${align === "center" ? "absolute right-3 top-1/2 -translate-y-1/2" : ""}`}>▾</div>                </div>
             </button>
 
             {open && (

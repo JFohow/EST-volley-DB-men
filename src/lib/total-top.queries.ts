@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
-import { pickStatsRow } from "@/lib/stats-version";
+import { pickStatsRowForScope, type StatsScope } from "@/lib/stats-version";
 import {
   addStatCoverage,
   createStatCoverage,
@@ -242,13 +242,10 @@ function normalizeRelations<T>(value: T | T[] | null): T[] {
 
 function pickStatsRowForMode(
   rows: PlayerMatchStatsRow[],
-  mode: "all" | "am",
+  match: { estonia_sets: number; opponent_sets: number } | null | undefined,
+  scope: StatsScope,
 ): PlayerMatchStatsRow | null {
-  if (rows.length === 0) {
-    return null;
-  }
-
-  return pickStatsRow(rows, mode === "all" ? "ALL" : "AM");
+  return pickStatsRowForScope(rows, match, scope);
 }
 
 function createTotals(): PlayerTotals {
@@ -567,7 +564,7 @@ async function fetchTotalTop(source: "men" | "women" = "men"): Promise<TotalTopR
       updateTotals(
         totals.official,
         appearance,
-        pickStatsRowForMode(statsRows, "am"),
+        pickStatsRowForMode(statsRows, match, "official"),
         unavailableStats,
       );
     }
@@ -576,7 +573,7 @@ async function fetchTotalTop(source: "men" | "women" = "men"): Promise<TotalTopR
       updateTotals(
         totals.competitive,
         appearance,
-        pickStatsRowForMode(statsRows, "am"),
+        pickStatsRowForMode(statsRows, match, "official"),
         unavailableStats,
       );
     }
@@ -585,12 +582,12 @@ async function fetchTotalTop(source: "men" | "women" = "men"): Promise<TotalTopR
       updateTotals(
         totals.nonOfficial,
         appearance,
-        pickStatsRowForMode(statsRows, "am"),
+        pickStatsRowForMode(statsRows, match, "official"),
         unavailableStats,
       );
     }
 
-    updateTotals(totals.all, appearance, pickStatsRowForMode(statsRows, "all"), unavailableStats);
+    updateTotals(totals.all, appearance, pickStatsRowForMode(statsRows, match, "all"), unavailableStats);
 
     const playerAppearances = appearancesByPlayer.get(appearance.player_id) ?? [];
     playerAppearances.push({

@@ -3,7 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { getMatchStatsCoverage } from "@/lib/match-stats-coverage";
-import { pickStatsRow } from "@/lib/stats-version";
 import {
     getUnavailableStatSet,
     maskUnavailableStatValues,
@@ -24,6 +23,10 @@ export type PlayerListItem = {
     vmAppearances: number;
     vmGamesPlayed: number;
     vmBench: number;
+
+    mamAppearances: number;
+    mamGamesPlayed: number;
+    mamBench: number;
 
     allAppearances: number;
     allGamesPlayed: number;
@@ -252,6 +255,10 @@ async function fetchPlayers(source: PlayersSource = "men"): Promise<PlayerListIt
             vmGamesPlayed: number;
             vmBench: number;
 
+            mamAppearances: number;
+            mamGamesPlayed: number;
+            mamBench: number;
+
             allAppearances: number;
             allGamesPlayed: number;
             allBench: number;
@@ -278,6 +285,7 @@ async function fetchPlayers(source: PlayersSource = "men"): Promise<PlayerListIt
             : a.matches;
         const isAM = Boolean(match?.am);
         const isVM = Boolean(match?.vm);
+        const isMAM = match?.mam === true;
 
         const current = stats.get(a.player_id) ?? {
             amAppearances: 0,
@@ -287,6 +295,10 @@ async function fetchPlayers(source: PlayersSource = "men"): Promise<PlayerListIt
             vmAppearances: 0,
             vmGamesPlayed: 0,
             vmBench: 0,
+
+            mamAppearances: 0,
+            mamGamesPlayed: 0,
+            mamBench: 0,
 
             allAppearances: 0,
             allGamesPlayed: 0,
@@ -333,6 +345,20 @@ async function fetchPlayers(source: PlayersSource = "men"): Promise<PlayerListIt
             }
         }
 
+        // Unofficial (MAM)
+
+        if (isMAM) {
+            current.mamAppearances += 1;
+
+            if (wasPlayed) {
+                current.mamGamesPlayed += 1;
+            }
+
+            if (wasBench) {
+                current.mamBench += 1;
+            }
+        }
+
         // All Matches (total appearances)
 
         current.allAppearances += 1;
@@ -372,6 +398,15 @@ async function fetchPlayers(source: PlayersSource = "men"): Promise<PlayerListIt
             vmBench:
                 stats.get(p.player_id)?.vmBench ?? 0,
 
+            mamAppearances:
+                stats.get(p.player_id)?.mamAppearances ?? 0,
+
+            mamGamesPlayed:
+                stats.get(p.player_id)?.mamGamesPlayed ?? 0,
+
+            mamBench:
+                stats.get(p.player_id)?.mamBench ?? 0,
+
             allAppearances:
                 stats.get(p.player_id)?.allAppearances ?? 0,
 
@@ -393,38 +428,10 @@ export const playersOptions = (source: PlayersSource = "men") =>
         queryFn: () => fetchPlayers(source),
     });
 
-export type PlayerMatchStatsSummary = {
-    matchCount: number;
-    totals: Record<string, number>;
-    averages: Record<string, number | null>;
-};
-
-type MatchStatRow = Partial<Record<(typeof playerMatchStatFields)[number], number | null>>;
-
 type PositionRow = {
     position_name: string | null;
     position_name_ee: string | null;
 };
-
-const playerMatchStatFields = [
-    "attack_blocked",
-    "attack_efficiency",
-    "attack_errors",
-    "attack_kill_pct",
-    "attack_kills",
-    "attack_total",
-    "block_points",
-    "break_points",
-    "plus_minus",
-    "points",
-    "reception_errors",
-    "reception_excellent_pct",
-    "reception_positive_pct",
-    "reception_total",
-    "serve_aces",
-    "serve_errors",
-    "serve_total",
-] as const;
 
 export async function fetchPlayer(playerId: number, source: PlayersSource = "men") {
     const db = source === "women" ? womenSupabase : supabase;
@@ -493,137 +500,6 @@ export async function fetchPlayer(playerId: number, source: PlayersSource = "men
 
     if (appError) throw appError;
 
-    const rawStats = (appearances ?? [])
-        .map((a: any) => {
-            const rows = Array.isArray(a.player_match_stats)
-                ? a.player_match_stats
-                : a.player_match_stats
-                    ? [a.player_match_stats]
-                    : [];
-
-            if (rows.length === 0) return null;
-
-            const stats = pickStatsRow(rows, "ALL");
-            if (!stats) return null;
-
-            const match = Array.isArray(a.matches) ? a.matches[0] : a.matches;
-            return {
-                stats,
-                unavailableStats: getUnavailableStatSet(match?.match_unavailable_stats),
-            };
-        })
-        .filter(Boolean) as {
-            stats: MatchStatRow;
-            unavailableStats: ReadonlySet<string>;
-        }[];
-
-    const totals: Record<string, number> = {};
-    const averages: Record<string, number | null> = {};
-
-    for (const key of playerMatchStatFields) {
-        let sum = 0;
-        let count = 0;
-
-        for (const row of rawStats) {
-            const value = row.stats[key];
-            if (typeof value === "number" && !row.unavailableStats.has(key)) {
-                sum += value;
-                count += 1;
-            }
-        }
-
-        totals[key] = sum;
-        averages[key] = count > 0 ? sum / count : null;
-    }
-
-    // Reconstruct positive/excellent reception counts per match, then compute weighted percentages.
-    let receptionTotal = 0;
-    let receptionExcellentTotal = 0;
-    let receptionPositiveCount = 0;
-    let receptionExcellentCount = 0;
-    let attackKillPctTotal = 0;
-    let attackKillPctKills = 0;
-    let attackEfficiencyTotal = 0;
-    let attackEfficiencyKills = 0;
-    let attackEfficiencyErrors = 0;
-
-    for (const { stats, unavailableStats } of rawStats) {
-        const total = stats.reception_total;
-        if (
-            !unavailableStats.has("reception_total") &&
-            typeof total === "number" &&
-            total > 0 &&
-            !unavailableStats.has("reception_positive_pct") &&
-            typeof stats.reception_positive_pct === "number"
-        ) {
-            receptionTotal += total;
-            receptionPositiveCount += total * (stats.reception_positive_pct / 100);
-        }
-
-        if (
-            !unavailableStats.has("reception_total") &&
-            typeof total === "number" &&
-            total > 0 &&
-            !unavailableStats.has("reception_excellent_pct") &&
-            typeof stats.reception_excellent_pct === "number"
-        ) {
-            receptionExcellentTotal += total;
-            receptionExcellentCount += total * (stats.reception_excellent_pct / 100);
-        }
-
-        if (
-            !unavailableStats.has("attack_total") &&
-            !unavailableStats.has("attack_kills") &&
-            typeof stats.attack_total === "number" &&
-            typeof stats.attack_kills === "number"
-        ) {
-            attackKillPctTotal += stats.attack_total;
-            attackKillPctKills += stats.attack_kills;
-        }
-
-        if (
-            !unavailableStats.has("attack_total") &&
-            !unavailableStats.has("attack_kills") &&
-            !unavailableStats.has("attack_blocked") &&
-            !unavailableStats.has("attack_errors") &&
-            typeof stats.attack_total === "number" &&
-            typeof stats.attack_kills === "number"
-        ) {
-            const errorsCombined = getAttackErrorsCombined(stats);
-            if (errorsCombined !== null) {
-                attackEfficiencyTotal += stats.attack_total;
-                attackEfficiencyKills += stats.attack_kills;
-                attackEfficiencyErrors += errorsCombined;
-            }
-        }
-    }
-
-    const weightedReceptionPositivePct =
-        receptionTotal > 0 ? (receptionPositiveCount / receptionTotal) * 100 : null;
-    const weightedReceptionExcellentPct =
-        receptionExcellentTotal > 0 ? (receptionExcellentCount / receptionExcellentTotal) * 100 : null;
-    const derivedAttackKillPct =
-        attackKillPctTotal > 0 ? (attackKillPctKills / attackKillPctTotal) * 100 : null;
-    const derivedAttackEfficiency =
-        attackEfficiencyTotal > 0
-            ? ((attackEfficiencyKills - attackEfficiencyErrors) / attackEfficiencyTotal) * 100
-            : null;
-
-    averages.reception_positive_pct = weightedReceptionPositivePct;
-    averages.reception_excellent_pct = weightedReceptionExcellentPct;
-    totals.reception_positive_pct = weightedReceptionPositivePct ?? 0;
-    totals.reception_excellent_pct = weightedReceptionExcellentPct ?? 0;
-    averages.attack_kill_pct = derivedAttackKillPct;
-    averages.attack_efficiency = derivedAttackEfficiency;
-    totals.attack_kill_pct = derivedAttackKillPct ?? 0;
-    totals.attack_efficiency = derivedAttackEfficiency ?? 0;
-
-    const statsSummary: PlayerMatchStatsSummary = {
-        matchCount: rawStats.length,
-        totals,
-        averages,
-    };
-
     const appearancesWithMaskedStats = (appearances ?? []).map((appearance) => {
         const match = Array.isArray(appearance.matches) ? appearance.matches[0] : appearance.matches;
         const unavailableStats = getUnavailableStatSet(match?.match_unavailable_stats);
@@ -648,7 +524,6 @@ export async function fetchPlayer(playerId: number, source: PlayersSource = "men
             position_name_ee: positionDetails?.position_name_ee ?? null,
         },
         appearances: appearancesWithMaskedStats,
-        statsSummary,
     };
 }
 

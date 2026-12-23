@@ -3,18 +3,14 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import MultiSelect from "@/components/ui/multi-select";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
-import { getCountryFlag } from "@/lib/country-flags";
 import { calculateAge, formatDateDMY } from "@/lib/format-date";
 import { fetchPlayer } from "@/lib/players.queries";
 import { matchPath, type DataSource } from "@/lib/data-source";
 import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
-import { pickStatsRow } from "@/lib/stats-version";
+import { getOfficialSetLimit, getPositionsInOfficialPart, pickStatsRowForScope } from "@/lib/stats-version";
 import { useTranslation } from "react-i18next";
 import { Cake, Hand, MapPin, Ruler, Shirt, Volleyball } from "lucide-react";
-
-// Returned by getCountryFlag for names it doesn't recognise (e.g. club names).
-const UNKNOWN_FLAG = "🌍";
 
 const INFO_ICON_CLASS = "h-4 w-4 shrink-0 text-[#3988E9]";
 
@@ -87,11 +83,6 @@ type PlayerPageData = {
         date_of_death: string | null;
     };
     appearances: PlayerAppearance[];
-    statsSummary: {
-        matchCount: number;
-        totals: Record<string, number>;
-        averages: Record<string, number | null>;
-    };
 };
 
 export const Route = createFileRoute("/players/$playerId")({
@@ -118,7 +109,6 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
 
     const player = data.player;
     const appearances = data.appearances;
-    const statsSummary = data.statsSummary;
 
     const getMatch = (appearance: PlayerAppearance): MatchRecord | null => {
         const rawMatch = appearance.matches;
@@ -192,11 +182,12 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
         return eff;
     };
 
-    const pickStatsRowForMode = (rows: PlayerAppearance["player_match_stats"]) => {
-        if (!rows || rows.length === 0) return null;
-
-        return pickStatsRow(rows, statsMode === "official" ? "AM" : "ALL");
-    };
+    const pickStatsRowForMode = (appearance: PlayerAppearance) =>
+        pickStatsRowForScope(
+            appearance.player_match_stats,
+            getMatch(appearance),
+            statsMode === "all" ? "all" : "official",
+        );
 
     const appearanceMatchesWithStats = useMemo(() => {
         return appearances.filter((a) => {
@@ -220,7 +211,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
     }, [appearances, statsMode]);
 
     const appearancesWithStatsCount = useMemo(
-        () => appearanceMatchesWithStats.filter((a) => pickStatsRowForMode(a.player_match_stats) !== null).length,
+        () => appearanceMatchesWithStats.filter((a) => pickStatsRowForMode(a) !== null).length,
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [appearanceMatchesWithStats, statsMode],
     );
@@ -420,7 +411,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
         });
 
         filteredAppearances.forEach((a) => {
-            const stats = pickStatsRowForMode(a.player_match_stats);
+            const stats = pickStatsRowForMode(a);
             if (!stats) return;
             const rawMatch = Array.isArray(a.matches) ? a.matches[0] : a.matches;
             const unavailableStats = getUnavailableStatSet(rawMatch?.match_unavailable_stats);
@@ -532,36 +523,26 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
         return primary ?? "—";
     };
 
-    // Each appearance is counted once, by its primary position. Follows the Official / Competitive / All filter.
-    const positionBreakdown = Object.entries(
-        appearanceMatchesWithStats.reduce<Record<string, number>>((acc, a) => {
-            if (a.player_position_in_match) acc[a.player_position_in_match] = (acc[a.player_position_in_match] ?? 0) + 1;
-            return acc;
-        }, {}),
-    ).sort((a, b) => b[1] - a[1]);
-
     const getSetCountFromPositions = (appearance: PlayerAppearance) => {
-        const statsRows = appearance.player_match_stats ?? [];
-        const stats = pickStatsRow(appearance.player_match_stats ?? [], "ALL");
+        const stats = pickStatsRowForMode(appearance);
         if (!stats) {
-            return appearance.sets_played_all ?? 0;
+            return statsMode === "all" ? (appearance.sets_played_all ?? 0) : 0;
         }
 
         const row = stats as Record<string, string | null | undefined>;
-        const positions = [
-            row["set1_position"],
-            row["set2_position"],
-            row["set3_position"],
-            row["set4_position"],
-            row["set5_position"],
-            row["set6_position"],
-        ];
-
-        const count = positions.filter(
-            (position) => typeof position === "string" && position.trim() !== "",
-        ).length;
-        return count;
+        const limit = statsMode === "all" ? 6 : getOfficialSetLimit(getMatch(appearance));
+        return getPositionsInOfficialPart(row, limit).length;
     };
+
+    // Each appearance is counted once, by its primary position. Only appearances where the player played in the current mode count.
+    const positionBreakdown = Object.entries(
+        appearanceMatchesWithStats.reduce<Record<string, number>>((acc, a) => {
+            if (a.player_position_in_match && getSetCountFromPositions(a) > 0) {
+                acc[a.player_position_in_match] = (acc[a.player_position_in_match] ?? 0) + 1;
+            }
+            return acc;
+        }, {}),
+    ).sort((a, b) => b[1] - a[1]);
 
     const allSortedAppearances = [...appearanceMatchesWithStats].sort((a, b) => {
         const aMatch = getMatch(a);
@@ -688,7 +669,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                 const match = getMatch(appearance);
                 if (!match) return;
 
-                const stats = pickStatsRowForMode(appearance.player_match_stats);
+                const stats = pickStatsRowForMode(appearance);
                 if (!stats) return;
 
                 const receptionAttempts =
@@ -882,7 +863,6 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                 title={t("players.national_team_debut")}
                                 date={debutMatchRecord?.match_date}
                                 opponent={debutOpponent ?? undefined}
-                                opponentFlagName={debutMatchRecord?.opponent_en ?? debutMatchRecord?.opponent}
                                 competition={debutCompetition ?? undefined}
                             />
 
@@ -890,7 +870,6 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                 title={t("players.last_match")}
                                 date={lastMatchRecord?.match_date}
                                 opponent={lastOpponent ?? undefined}
-                                opponentFlagName={lastMatchRecord?.opponent_en ?? lastMatchRecord?.opponent}
                                 competition={lastCompetition ?? undefined}
                             />
                         </div>
@@ -931,6 +910,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                     }
                                     placeholder={t("players.statsFilter.allYears")}
                                     className="w-full"
+                                    align="center"
                                 />
                             </div>
 
@@ -946,6 +926,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                     }
                                     placeholder={t("players.statsFilter.allCompetitions")}
                                     className="w-full"
+                                    align="center"
                                 />
                             </div>
 
@@ -959,6 +940,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                     }
                                     placeholder={t("players.statsFilter.allOpponents")}
                                     className="w-full"
+                                    align="center"
                                 />
                             </div>
 
@@ -970,6 +952,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                     onChange={(v) => setSelectedMatches(v)}
                                     placeholder={t("players.statsFilter.matches")}
                                     className="w-full"
+                                    align="center"
                                     maxDisplay={2}
                                 />
                             </div>
@@ -1075,7 +1058,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                             type="button"
                             className="rounded-full border border-estonia-blue bg-estonia-blue px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-white"
                         >
-                            {currentLanguage === "et" ? "Mängu rekordid" : "Game Highs"}
+                            {currentLanguage === "et" ? "Rekordid" : "Game Highs"}
                         </button>
                     </div>
 
@@ -1296,7 +1279,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
                                             </MatchLink>
                                         </td>
                                         <td className="px-3 py-2.5 text-sm text-white/85">{getLocalizedCompetition(match) ?? "—"}</td>
-                                        <td className="px-3 py-2.5 text-center text-sm text-white/85">{formatAppearancePositions(a)}</td>
+                                        <td className="px-3 py-2.5 text-center text-sm text-white/85">{getSetCountFromPositions(a) > 0 ? formatAppearancePositions(a) : "-"}</td>
                                         <td className="px-3 py-2.5 text-center text-sm text-white/85">{getSetCountFromPositions(a)}</td>
                                     </tr>
                                 );
@@ -1345,19 +1328,14 @@ export function InfoCard({
     title,
     date,
     opponent,
-    opponentFlagName,
     competition,
 }: {
     title: string;
     date?: string;
     opponent?: string;
-    opponentFlagName?: string;
     competition?: string;
 }) {
-    const flag = getCountryFlag(opponentFlagName ?? opponent);
-    const opponentLabel = opponent
-        ? [flag === UNKNOWN_FLAG ? null : flag, opponent].filter(Boolean).join(" ")
-        : "N/A";
+    const opponentLabel = opponent ?? "N/A";
 
     return (
         <div className="rounded-lg border border-white/20 bg-white/5 p-3">

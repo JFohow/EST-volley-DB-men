@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { playerPath, useDataSource } from "@/lib/data-source";
 import { totalTopOptions, type PlayerTotals } from "@/lib/total-top.queries";
-import { pickStatsRow } from "@/lib/stats-version";
+import { pickStatsRowForScope } from "@/lib/stats-version";
 import {
     Table,
     TableBody,
@@ -404,10 +404,14 @@ function matchesSelectedType(
 }
 
 function pickStatsRowForType(
-    rows: Array<{ stats_version: string | null }> | null | undefined,
+    appearance: { statsRows: Array<{ stats_version: string | null }>; estoniaSets: number; opponentSets: number },
     matchType: MatchType,
 ) {
-    return pickStatsRow(rows, matchType === "ALL" ? "ALL" : "AM");
+    return pickStatsRowForScope(
+        appearance.statsRows,
+        { estonia_sets: appearance.estoniaSets, opponent_sets: appearance.opponentSets },
+        matchType === "ALL" ? "all" : "official",
+    );
 }
 
 export function TotalTopPage() {
@@ -685,7 +689,7 @@ export function TotalTopPage() {
         });
 
         filteredEntries.forEach(({ playerId, appearance }) => {
-            const stats = pickStatsRowForType(appearance.statsRows, matchType) as Record<
+            const stats = pickStatsRowForType(appearance, matchType) as Record<
                 string,
                 number | string | null
             > | null;

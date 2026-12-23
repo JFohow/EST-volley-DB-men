@@ -820,18 +820,16 @@ function MatchRow({ match, source = "men" }: { match: RecentMatch; source?: Home
   const scoreTarget = matchPath(source, match.match_id, matchType === "MAM");
   return (
     <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04] text-white transition hover:bg-white/[0.07]">
-      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 pb-2 pt-2.5 sm:gap-6 sm:px-8 sm:pb-2.5 sm:pt-3">
+      <div className="relative grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] items-start gap-3 px-4 pb-2 pt-2.5 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6 sm:px-8 sm:pb-2.5 sm:pt-3">
         <div className="flex min-w-0 flex-col items-center text-center">
           <div className="text-4xl leading-none drop-shadow-lg sm:text-6xl">{getCountryFlag("Estonia")}</div>
           <p className="mt-1 text-xs font-bold uppercase tracking-wide sm:text-base">{t("common.estonia")}</p>
         </div>
 
         <div className="flex flex-col items-center text-center">
-          {competition && (
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-sky-200 sm:text-xs">
-              {competition}
-            </p>
-          )}
+          <p className="min-h-[1em] text-[10px] font-semibold uppercase tracking-widest text-sky-200 sm:text-xs">
+            {competition || "\u00A0"}
+          </p>
           <a
             href={scoreTarget}
             className={`font-display mt-0.5 text-4xl leading-none underline-offset-4 hover:underline sm:text-6xl ${won ? "text-white" : "text-red-300"}`}

@@ -211,7 +211,9 @@
         "estonia": "EESTI",
         "winPct": "Võidu%",
         "databaseLogic": "Andmebaasi ülesehitus",
-        "databaseExplanation": "Lehekülg lähtub EVF-i ametlike mängude arvestusest, kuid kajastab eraldi ka võistlusmänge ning kõiki teadaolevaid kohtumisi, sh lisageime ja mitteametlikke kohtumisi koondiste ja klubidega."
+        "databaseExplanationBefore": "Ametlike mängude puhul lähtub lehekülg",
+        "databaseExplanationLink": "Eesti Võrkpalli Liidu arvestusest",
+        "databaseExplanationAfter": ". Ülevalt saab filtreerida lisaks võistlusmänge, mitteametlikke mänge ja kõiki mänge (sh lisageime).\nLisageimid on nähtavad kollasena kategoorias \"Kõik mängud\" ja nendel mängudel on statistika kahes osas – ametlik osa ja kogu mäng."
     },
     "positions": {
         "SET": "Sidemängijad",
@@ -272,6 +274,8 @@
         "officialMatches": "Ametlikud mängud",
         "nonOfficialMatches": "Mitteametlikud mängud",
         "allMatches": "Kõik mängud",
+        "gamesCount": "Mänge",
+        "importantLabel": "INFOKS",
         "searchPlaceholder": "Otsi vastast, võistlust või linna...",
         "date": "Kuupäev",
         "opponent": "Vastane",
@@ -280,7 +284,7 @@
         "city": "Linn",
         "setScore": "Geimide tulemus",
         "statistics": "Statistika",
-        "additionalSetsInfo": "Lisageimidega kohtumistel on kaks erinevat statistikat: üks hõlmab mängu ametlikku osa, teine kogu kohtumist.",
+        "additionalSetsInfo": "",
         "statsMode": {
             "official": "Ametlik mäng",
             "all": "Koos lisageimidega"
@@ -317,6 +321,8 @@
         }
     },
     "players": {
+        "sat": "Pingil",
+        "filterByPosition": "FILTREERI POSITSIOONI JÄRGI:",
         "nonOfficialMatches": "Mitteametlikud mängud",
         "title": "Mängijad",
         "subtitle": "Kõik mängijad, kes on alates 1992. aastast esindanud Eesti meeste võrkpallikoondist.",
@@ -341,7 +347,7 @@
         "place_of_birth": "Pärit",
         "handedness": "Käelisus",
         "shirt_numbers": "Särginumbrid",
-        "national_team_debut": "Rahvuskoondise debüüt",
+        "national_team_debut": "Debüüt",
         "last_match": "Viimane mäng",
         "dateOfBirth": "Sünnikuupäev",
         "from": "Päritolu",
@@ -420,6 +426,7 @@
             "player": "Mängija",
             "general": "Üldine",
             "appearances": "Mänge",
+            "matchesWithStats": "Mängud statistikaga",
             "sets": "Geime",
             "setsStarted": "Alustatud geime",
             "points": "Punktid",

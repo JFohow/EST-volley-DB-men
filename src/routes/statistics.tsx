@@ -21,7 +21,7 @@ import { getUnavailableStatSet, hasRecordedStat } from "@/lib/match-unavailable-
 import { formatDateDMY } from "@/lib/format-date";
 import { useTranslation } from "react-i18next";
 
-type SortField = StatisticsField | "name" | "sets" | "setsStarted";
+type SortField = StatisticsField | "name" | "sets" | "setsStarted" | "matchesWithStats";
 type DisplayMode = "total" | "perGame";
 
 const columns: Array<{ field: StatisticsField; label: string }> = [
@@ -141,7 +141,7 @@ export function StatisticsPage() {
         modeFilteredAppearances.forEach((appearance) => {
             const match = firstRelation(appearance.matches);
             if (!match) return;
-            const stats = pickAppearanceStats(appearance.player_match_stats, mode);
+            const stats = pickAppearanceStats(appearance.player_match_stats, match, mode);
             if (stats && countSetsFromPositions(stats as Record<string, unknown>) > 0) {
                 ids.add(match.match_id);
             }
@@ -326,9 +326,10 @@ export function StatisticsPage() {
 
             const row = entry.row;
             row[mode].appearances += 1;
-            const stats = pickAppearanceStats(appearance.player_match_stats, mode);
+            const match = firstRelation(appearance.matches);
+            const stats = pickAppearanceStats(appearance.player_match_stats, match, mode);
             const unavailableStats = getUnavailableStatSet(
-                firstRelation(appearance.matches)?.match_unavailable_stats,
+                match?.match_unavailable_stats,
             );
             const setsFromPositions = stats
                 ? countSetsFromPositions(stats as Record<string, unknown>)
@@ -342,6 +343,7 @@ export function StatisticsPage() {
 
             if (!stats) return;
 
+            row[mode].matchesWithStats += 1;
             const countsAsGame =
                 setsFromPositions > 0 ||
                 (!matchHasPositions && hasRecordedStat(stats as Record<string, unknown>, unavailableStats));
@@ -379,6 +381,12 @@ export function StatisticsPage() {
             if (sortField === "sets") {
                 const aValue = rowA[mode].sets;
                 const bValue = rowB[mode].sets;
+                return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
+            }
+
+            if (sortField === "matchesWithStats") {
+                const aValue = rowA[mode].matchesWithStats;
+                const bValue = rowB[mode].matchesWithStats;
                 return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
             }
 
@@ -504,6 +512,7 @@ export function StatisticsPage() {
                             onChange={(v) => setSelectedYear(v.length === 0 ? ["all"] : v.includes("all") ? ["all"] : v)}
                             placeholder={t("players.statsFilter.allYears")}
                             className="w-full"
+                            align="center"
                         />
                     </div>
 
@@ -515,6 +524,7 @@ export function StatisticsPage() {
                             onChange={(v) => setSelectedCompetition(v.length === 0 ? ["all"] : v.includes("all") ? ["all"] : v)}
                             placeholder={t("players.statsFilter.allCompetitions")}
                             className="w-full"
+                            align="center"
                         />
                     </div>
 
@@ -526,6 +536,7 @@ export function StatisticsPage() {
                             onChange={(v) => setSelectedOpponent(v.length === 0 ? ["all"] : v.includes("all") ? ["all"] : v)}
                             placeholder={t("players.statsFilter.allOpponents")}
                             className="w-full"
+                            align="center"
                         />
                     </div>
                 </div>
@@ -539,6 +550,7 @@ export function StatisticsPage() {
                         onChange={(v) => setSelectedMatches(v)}
                         placeholder={t("players.statsFilter.matches")}
                         className="w-full"
+                        align="center"
                         maxDisplay={2}
                     />
                     </div>
@@ -551,6 +563,7 @@ export function StatisticsPage() {
                         onChange={(v) => setSelectedPlayers(v)}
                         placeholder={t("players.statsFilter.players")}
                         className="w-full"
+                        align="center"
                         maxDisplay={2}
                     />
                     </div>
@@ -592,6 +605,17 @@ export function StatisticsPage() {
                             <th rowSpan={2} className="border-r-2 border-slate-300 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600">
                                 <button
                                     type="button"
+                                    onClick={() => handleSort("matchesWithStats")}
+                                    className="inline-flex w-[4.5rem] items-center justify-center gap-1"
+                                >
+                                    <span className="text-center leading-tight">{t("statistics.table.matchesWithStats")}</span>
+                                    {sortField === "matchesWithStats" && <span>{sortDirection === "asc" ? "↑" : "↓"}</span>}
+                                </button>
+                            </th>
+
+                            <th rowSpan={2} className="border-r-2 border-slate-300 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600">
+                                <button
+                                    type="button"
                                     onClick={() => handleSort("sets")}
                                     className="inline-flex w-[4.5rem] items-center justify-center gap-1"
                                 >
@@ -611,7 +635,7 @@ export function StatisticsPage() {
                                 </button>
                             </th>
 
-                            <th colSpan={3} className="border-r-2 border-slate-300 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                            <th colSpan={4} className="border-r-2 border-slate-300 px-2 py-3 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
                                 {t("statistics.table.general")}
                             </th>
 
@@ -703,6 +727,10 @@ function PlayerStatisticsTableRow({
 
             <td className="border-r-2 border-slate-300 px-2 py-3 text-center text-sm text-slate-700">
                 {group.appearances}
+            </td>
+
+            <td className="border-r-2 border-slate-300 px-2 py-3 text-center text-sm text-slate-700">
+                {group.matchesWithStats}
             </td>
 
             <td className="border-r-2 border-slate-300 px-2 py-3 text-center text-sm text-slate-700">

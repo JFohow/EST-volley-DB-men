@@ -20,6 +20,9 @@ export type CoachListItem = {
     amMatches: number;
     amWinPct: number;
 
+    mamMatches: number;
+    mamWinPct: number;
+
     allMatches: number;
     allWinPct: number;
 };
@@ -64,9 +67,13 @@ async function fetchCoaches(source: CoachSource): Promise<CoachListItem[]> {
                 (m) => (m.estonia_sets ?? 0) > (m.opponent_sets ?? 0)
             ).length;
 
-            const allMatches = coachMatches.filter(
-                (m) => m.am || m.mam
-            );
+            const mamMatches = coachMatches.filter((m) => m.mam === true);
+
+            const mamWins = mamMatches.filter(
+                (m) => (m.estonia_sets ?? 0) > (m.opponent_sets ?? 0)
+            ).length;
+
+            const allMatches = coachMatches;
 
             const allWins = allMatches.filter(
                 (m) => (m.estonia_sets ?? 0) > (m.opponent_sets ?? 0)
@@ -88,6 +95,12 @@ async function fetchCoaches(source: CoachSource): Promise<CoachListItem[]> {
                 amWinPct:
                     amMatches.length > 0
                         ? Math.round((amWins / amMatches.length) * 1000) / 10
+                        : 0,
+
+                mamMatches: mamMatches.length,
+                mamWinPct:
+                    mamMatches.length > 0
+                        ? Math.round((mamWins / mamMatches.length) * 1000) / 10
                         : 0,
 
                 allMatches: allMatches.length,

@@ -76,8 +76,8 @@ export function SiteNav() {
     >
       <div className="flex flex-wrap items-center gap-4 px-4 py-3 sm:px-6 sm:py-4">
         <TeamSwitcher />
-        <div className="order-3 w-full sm:order-none sm:w-auto">
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium uppercase tracking-wide opacity-80 sm:gap-6 sm:text-sm">
+        <div className="order-3 w-full xl:order-none xl:w-auto">
+          <div className="flex flex-wrap gap-x-3 gap-y-2 text-xs font-medium uppercase tracking-wide opacity-80 sm:gap-4 sm:text-sm">
             <Link
               to={isWomen ? "/women/matches" : "/matches"}
               className="flex items-center gap-2 transition-colors hover:text-[#2563EB]"
@@ -234,8 +234,8 @@ export function LanguageSwitch({ variant = "nav" }: { variant?: "nav" | "light" 
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-full border px-2 py-1 ${
-        isNav ? "ml-auto border-white/20 bg-white/5" : "border-slate-300 bg-white"
+      className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-2 py-1 ${
+        isNav ? "order-2 ml-auto border-white/20 bg-white/5 xl:order-none" : "border-slate-300 bg-white"
       }`}
     >
       {LANGUAGE_OPTIONS.map((option) => {

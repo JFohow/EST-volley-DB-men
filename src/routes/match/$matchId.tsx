@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getLastNameForMatch, matchOptions } from "@/lib/match-stats.queries";
 import { playerPath, type DataSource } from "@/lib/data-source";
-import { getByStatsVersion, pickStatsRow } from "@/lib/stats-version";
+import { getByStatsVersion, pickStatsRowForScope } from "@/lib/stats-version";
 import { UnknownStat } from "@/components/unknown-stat";
 import { getAttackErrorsCombined, hasCombinedAttackErrors } from "@/lib/attack-errors";
 import { getUnavailableStatSet, isStatBaseZero, isStatUnavailable } from "@/lib/match-unavailable-stats";
@@ -250,7 +250,11 @@ export function MatchStatsPage({ matchId, source = "men" }: { matchId: number; s
 
     // Use one row per player, the same row the table displays for the active mode.
     const getPlayerStats = (player: any) => {
-        return pickStatsRow<any>(player.player_match_stats, statsMode === "official" ? "AM" : "ALL");
+        return pickStatsRowForScope<any>(
+            player.player_match_stats,
+            match,
+            statsMode === "official" ? "official" : "all",
+        );
     };
 
     // Calculate totals
@@ -741,10 +745,11 @@ export function MatchStatsPage({ matchId, source = "men" }: { matchId: number; s
                             {/* Player Rows */}
                             {players.map((player, idx) => {
                                 const statsRows = player.player_match_stats ?? [];
-                                const statsRow =
-                                    statsMode === "official"
-                                        ? (statsRows.find((r) => r?.stats_version === "AM") ?? statsRows[0])
-                                        : (statsRows.find((r) => r?.stats_version === "ALL") ?? statsRows[0]);
+                                const statsRow = pickStatsRowForScope<any>(
+                                    statsRows,
+                                    match,
+                                    statsMode === "official" ? "official" : "all",
+                                );
                                 // Position in this match (not the usual one) decides the libero rules.
                                 const stats = {
                                     ...(statsRow ?? {}),

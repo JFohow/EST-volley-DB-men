@@ -33,6 +33,9 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
             | "vmAppearances"
             | "vmGamesPlayed"
             | "vmBench"
+            | "mamAppearances"
+            | "mamGamesPlayed"
+            | "mamBench"
             | "allAppearances"
             | "allGamesPlayed"
             | "allBench",
@@ -60,6 +63,9 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
         | "vmAppearances"
         | "vmGamesPlayed"
         | "vmBench"
+        | "mamAppearances"
+        | "mamGamesPlayed"
+        | "mamBench"
         | "allAppearances"
         | "allGamesPlayed"
         | "allBench"
@@ -105,7 +111,11 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
                         className="h-10 w-full rounded-md border border-white/20 bg-white/10 px-3 text-sm text-white placeholder:text-white/50 outline-none backdrop-blur-sm focus:border-estonia-blue lg:max-w-xs"
                     />
 
-                    <div className="flex flex-wrap gap-2 lg:justify-end">
+                    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
+                            {t("players.filterByPosition")}
+                        </span>
+
                         {positionOrder
                             .filter((p) => p !== "Unknown")
                             .map((position) => (
@@ -125,9 +135,9 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
                 </section>
 
                 <div className="mt-6 overflow-x-auto rounded-xl border border-white/15 bg-white/5">
-                    <div className="min-w-[980px]">
+                    <div className="min-w-[1180px]">
                         <div className="sticky top-0 z-20 border-b border-white/15 bg-white/5">
-                            <div className="grid grid-cols-13 px-6 pt-4 text-[10px] font-bold uppercase tracking-widest">
+                            <div className="grid grid-cols-16 px-6 pt-3 text-xs font-bold uppercase tracking-widest">
                                 <div className="col-span-4" />
 
                                 <div className="col-span-3 text-center text-white">
@@ -139,11 +149,15 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
                                 </div>
 
                                 <div className="col-span-3 text-center text-white">
+                                    {t("players.nonOfficialMatches")}
+                                </div>
+
+                                <div className="col-span-3 text-center text-white">
                                     {t("common.allMatches")}
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-13 gap-3 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-white/55">
+                            <div className="grid grid-cols-16 gap-3 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-white/55">
                                 <div className="col-span-4" />
 
                                 <button
@@ -157,7 +171,7 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
 
                                 <button
                                     onClick={() => handleSort("amGamesPlayed")}
-                                    className={`text-center transition-colors hover:text-estonia-blue ${sortField === "amGamesPlayed" ? "text-estonia-blue" : ""
+                                    className={`whitespace-nowrap tracking-normal text-center transition-colors hover:text-estonia-blue ${sortField === "amGamesPlayed" ? "text-estonia-blue" : ""
                                         }`}
                                 >
                                     {t("players.gp").toUpperCase()}
@@ -169,7 +183,7 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
                                     className={`text-center transition-colors hover:text-estonia-blue ${sortField === "amBench" ? "text-estonia-blue" : ""
                                         }`}
                                 >
-                                    {t("players.bench").toUpperCase()}
+                                    {t("players.sat").toUpperCase()}
                                     {SortIcon("amBench")}
                                 </button>
 
@@ -184,7 +198,7 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
 
                                 <button
                                     onClick={() => handleSort("vmGamesPlayed")}
-                                    className={`text-center transition-colors hover:text-estonia-blue ${sortField === "vmGamesPlayed" ? "text-estonia-blue" : ""
+                                    className={`whitespace-nowrap tracking-normal text-center transition-colors hover:text-estonia-blue ${sortField === "vmGamesPlayed" ? "text-estonia-blue" : ""
                                         }`}
                                 >
                                     {t("players.gp").toUpperCase()}
@@ -196,8 +210,35 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
                                     className={`text-center transition-colors hover:text-estonia-blue ${sortField === "vmBench" ? "text-estonia-blue" : ""
                                         }`}
                                 >
-                                    {t("players.bench").toUpperCase()}
+                                    {t("players.sat").toUpperCase()}
                                     {SortIcon("vmBench")}
+                                </button>
+
+                                <button
+                                    onClick={() => handleSort("mamAppearances")}
+                                    className={`text-center transition-colors hover:text-estonia-blue ${sortField === "mamAppearances" ? "text-estonia-blue" : ""
+                                        }`}
+                                >
+                                    {t("players.apps").toUpperCase()}
+                                    {SortIcon("mamAppearances")}
+                                </button>
+
+                                <button
+                                    onClick={() => handleSort("mamGamesPlayed")}
+                                    className={`whitespace-nowrap tracking-normal text-center transition-colors hover:text-estonia-blue ${sortField === "mamGamesPlayed" ? "text-estonia-blue" : ""
+                                        }`}
+                                >
+                                    {t("players.gp").toUpperCase()}
+                                    {SortIcon("mamGamesPlayed")}
+                                </button>
+
+                                <button
+                                    onClick={() => handleSort("mamBench")}
+                                    className={`text-center transition-colors hover:text-estonia-blue ${sortField === "mamBench" ? "text-estonia-blue" : ""
+                                        }`}
+                                >
+                                    {t("players.sat").toUpperCase()}
+                                    {SortIcon("mamBench")}
                                 </button>
 
                                 <button
@@ -211,7 +252,7 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
 
                                 <button
                                     onClick={() => handleSort("allGamesPlayed")}
-                                    className={`text-center transition-colors hover:text-estonia-blue ${sortField === "allGamesPlayed" ? "text-estonia-blue" : ""
+                                    className={`whitespace-nowrap tracking-normal text-center transition-colors hover:text-estonia-blue ${sortField === "allGamesPlayed" ? "text-estonia-blue" : ""
                                         }`}
                                 >
                                     {t("players.gp").toUpperCase()}
@@ -223,7 +264,7 @@ export function PlayersPage({ source = "men" }: { source?: PlayersSource }) {
                                     className={`text-center transition-colors hover:text-estonia-blue ${sortField === "allBench" ? "text-estonia-blue" : ""
                                         }`}
                                 >
-                                    {t("players.bench").toUpperCase()}
+                                    {t("players.sat").toUpperCase()}
                                     {SortIcon("allBench")}
                                 </button>
                             </div>
@@ -253,7 +294,7 @@ function PlayerRow({ player, source }: { player: PlayerListItem; source: Players
     const nameClassName = "font-semibold uppercase text-white hover:text-estonia-blue";
 
     return (
-        <div className="grid grid-cols-13 items-center gap-3 border-t border-white/10 px-6 py-4 transition-colors hover:bg-white/10">
+        <div className="grid grid-cols-16 items-center gap-3 border-t border-white/10 px-6 py-4 transition-colors hover:bg-white/10">
             <div className="col-span-4 flex items-center border-r border-white/15 pr-3 text-white">
                 <div className="min-w-0 flex-1">
                     {source === "men" ? (
@@ -300,6 +341,12 @@ function PlayerRow({ player, source }: { player: PlayerListItem; source: Players
             <div className="text-center text-white/85">{player.vmGamesPlayed}</div>
 
             <div className="border-r border-white/15 text-center text-white/85">{player.vmBench}</div>
+
+            <div className="text-center font-semibold text-white">{player.mamAppearances}</div>
+
+            <div className="text-center text-white/85">{player.mamGamesPlayed}</div>
+
+            <div className="border-r border-white/15 text-center text-white/85">{player.mamBench}</div>
 
             <div className="text-center font-semibold text-white">{player.allAppearances}</div>
 

@@ -104,12 +104,24 @@ covers:
   `estonia_sets + opponent_sets` sets. This also applies to MAM matches with
   additional sets: the federation doesn't count them as official, but their
   official part is still tagged `AM`.
-- `ALL`: full match, including additional sets.
+- `ALL`: full match, including additional sets. Only present for matches with
+  `has_additional_sets = true`.
 
-For matches with additional sets there are two rows per appearance, one `AM`
-and one `ALL`. Matches without additional sets normally have only an `ALL` row,
-but some have duplicate rows (see partial statistics below). Some rows may be
-mis-tagged as `AM` because of data-entry typos.
+The row set follows `matches.has_additional_sets`, and is independent of the
+match type (`am`, `vm`, `mam`):
+
+- `has_additional_sets = false`: one row per appearance, tagged `AM`.
+- `has_additional_sets = true`: two rows per appearance, `AM` (official part)
+  and `ALL` (full match).
+
+Which row is read depends on the scope the page is showing:
+
+- Official matches: the `AM` row only. If the match has no position in the
+  official sets, the appearance counts as not played.
+- All matches: the `ALL` row, falling back to `AM` for single-set matches.
+
+Duplicate rows and partial statistics are described below. Some rows may be
+mis-tagged because of data-entry typos.
 
 `NULL` means the match has no stats. Such matches only have player names
 (`first_name`, `last_name`); every other column is null.
@@ -223,8 +235,9 @@ attack_blocked, and attack_kills.
 Partial matches (for example, 145–150 and 165–167) have stats for some players
 and only points for others. Historical records do not contain the full data
 for these matches, and this cannot be fixed from the database. Their
-`player_match_stats` rows come in `ALL` and `NULL` pairs for each appearance.
-The `ALL` row holds the data (for example, match 145 has points for 10 of 12
+`player_match_stats` rows come in a data row and `NULL` pairs for each
+appearance. The data row is `ALL` for matches with additional sets, and `AM`
+otherwise. It holds the data (for example, match 145 has points for 10 of 12
 appearances and serve totals for 2). The `NULL` row is an empty placeholder
 with no stats.
 

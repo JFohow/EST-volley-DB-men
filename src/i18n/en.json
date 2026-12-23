@@ -128,7 +128,7 @@
             "short": {
                 "official": "Official",
                 "competitive": "Competitive",
-                "nonOfficial": "Non-Official",
+                "nonOfficial": "Unofficial",
                 "all": "All"
             },
             "points": "Points",
@@ -211,7 +211,9 @@
         "estonia": "ESTONIA",
         "winPct": "Win %",
         "databaseLogic": "Database Logic",
-        "databaseExplanation": "Site is based off the official records of the Estonian Volleyball Federation, but also tracks separately competitive matches and all known matches, including additional sets and non-official matches against national teams and clubs."
+        "databaseExplanationBefore": "Stats follow the official records of the",
+        "databaseExplanationLink": "Estonian Volleyball Federation",
+        "databaseExplanationAfter": ". Use the filter at the top to show official matches, competitive matches, unofficial matches, or all matches (including extra sets). Extra sets appear in yellow only under \"All matches\" and those matches have two sets of stats: the official part and the full match."
     },
     "positions": {
         "SET": "Setters",
@@ -237,7 +239,7 @@
         "totalCoaches": "Total Coaches",
         "winsLosses": "{{wins}} W · {{losses}} L",
         "tagCompetitive": "Competitive match",
-        "tagNonCompetitive": "Non-official match",
+        "tagNonCompetitive": "Unofficial match",
         "recordAppearance": "Record Appearance",
         "topStatLeader": "Top Statistic Leader",
         "allTimeRecords": "All-time records",
@@ -262,8 +264,10 @@
         "subtitle": "Every recorded match of the Estonia Men's National Volleyball Team.",
         "competitiveMatches": "Competitive Matches",
         "officialMatches": "Official Matches",
-        "nonOfficialMatches": "Non-competitive Matches",
+        "nonOfficialMatches": "Unofficial Matches",
         "allMatches": "All Matches",
+        "gamesCount": "Games",
+        "importantLabel": "IMPORTANT",
         "searchPlaceholder": "Search opponent, competition, city...",
         "date": "Date",
         "opponent": "Opponent",
@@ -272,7 +276,7 @@
         "city": "City",
         "setScore": "Set score",
         "statistics": "Statistics",
-        "additionalSetsInfo": "Matches with additional sets have two different statistics: one for the official part, the second for the full match.",
+        "additionalSetsInfo": "",
         "sourceLink": "Source for statistics",
         "sourcesLabel": "Sources:",
         "statsLink": "Statistics",
@@ -317,7 +321,9 @@
         }
     },
     "players": {
-        "nonOfficialMatches": "Non-official Matches",
+        "sat": "Sat",
+        "filterByPosition": "FILTER BY POSITION:",
+        "nonOfficialMatches": "Unofficial Matches",
         "title": "Players",
         "subtitle": "All players who have represented the Estonia Men's National Volleyball Team since 1992.",
         "totalPlayers": "Total Players",
@@ -341,7 +347,7 @@
         "place_of_birth": "Place of Birth",
         "handedness": "Handedness",
         "shirt_numbers": "Shirt Numbers",
-        "national_team_debut": "National Team Debut",
+        "national_team_debut": "Debut",
         "last_match": "Last Match",
         "dateOfBirth": "Date of Birth",
         "from": "From",
@@ -413,13 +419,14 @@
         "filters": {
             "official": "Official",
             "competitive": "Competitive",
-            "nonCompetitive": "Not official",
+            "nonCompetitive": "Unofficial",
             "all": "All Matches"
         },
         "table": {
             "player": "Player",
             "general": "General",
             "appearances": "Apps",
+            "matchesWithStats": "Matches with Statistics",
             "sets": "Sets",
             "setsStarted": "Sets started",
             "points": "Points",

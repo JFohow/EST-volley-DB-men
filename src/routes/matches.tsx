@@ -4,7 +4,7 @@ import { allMatchesOptions, type MatchesSource, type MatchListItem } from "@/lib
 import { bySetNumber, formatSetScore } from "@/lib/set-scores";
 import { getUnavailableStatSet } from "@/lib/match-unavailable-stats";
 import { useTranslation } from "react-i18next";
-import { FileText } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
 import MultiSelect from "@/components/ui/multi-select";
 import {
   Select,
@@ -285,55 +285,38 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
   return (
     <>
       <div className="text-slate-900">
-        <header className="px-6 pb-4 pt-6 text-white">
-          <div className="mx-auto max-w-7xl">
-            <div className="grid gap-4 md:grid-cols-4">
-              <StatGroup
-                title={t("matches.officialMatches")}
-                total={amMatches.length}
-                wins={amWins}
-              />
-
-              <StatGroup
-                title={t("matches.competitiveMatches")}
-                total={vmMatches.length}
-                wins={vmWins}
-              />
-
-              <StatGroup
-                title={t("matches.nonOfficialMatches")}
-                total={mamMatches.length}
-                wins={mamWins}
-              />
-
-              <StatGroup
-                title={t("matches.allMatches")}
-                total={allMatches.length}
-                wins={allWins}
-              />
-            </div>
-            <p className="mt-4 text-xs leading-relaxed text-white/55">
-              {t("common.databaseExplanation")} {t("matches.additionalSetsInfo")}
-            </p>
-          </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-[1400px] px-6 pb-10 pt-4">
+        <main className="mx-auto w-full max-w-[1400px] px-6 pb-10 pt-6">
           <section className="mb-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1">
-                <Segmented
-                  value={matchType}
-                  onChange={(v) => setMatchType(v as typeof matchType)}
-                  options={[
-                    { value: "OFFICIAL", label: t("matches.officialMatches") },
-                    { value: "COMPETITIVE", label: t("matches.competitiveMatches") },
-                    { value: "NON_OFFICIAL", label: t("matches.nonOfficialMatches") },
-                    { value: "ALL", label: t("matches.allMatches") },
-                  ]}
-                />
-              </div>
-            </div>
+            <Segmented
+              value={matchType}
+              onChange={(v) => setMatchType(v as typeof matchType)}
+              options={[
+                {
+                  value: "OFFICIAL",
+                  label: t("matches.officialMatches"),
+                  total: amMatches.length,
+                  winPct: winPercent(amWins, amMatches.length),
+                },
+                {
+                  value: "COMPETITIVE",
+                  label: t("matches.competitiveMatches"),
+                  total: vmMatches.length,
+                  winPct: winPercent(vmWins, vmMatches.length),
+                },
+                {
+                  value: "NON_OFFICIAL",
+                  label: t("matches.nonOfficialMatches"),
+                  total: mamMatches.length,
+                  winPct: winPercent(mamWins, mamMatches.length),
+                },
+                {
+                  value: "ALL",
+                  label: t("matches.allMatches"),
+                  total: allMatches.length,
+                  winPct: winPercent(allWins, allMatches.length),
+                },
+              ]}
+            />
 
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))]">
               <MultiSelect
@@ -344,6 +327,7 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
                 }
                 placeholder={t("matches.filters.allYears")}
                 className="w-full"
+                align="center"
               />
 
               <MultiSelect
@@ -354,6 +338,7 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
                 }
                 placeholder={t("matches.filters.allCompetitions")}
                 className="w-full"
+                align="center"
               />
 
               <MultiSelect
@@ -364,6 +349,7 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
                 }
                 placeholder={t("matches.filters.allOpponents")}
                 className="w-full"
+                align="center"
               />
 
               <Select
@@ -373,25 +359,52 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
                 }
               >
                 <SelectTrigger
-                  className="h-10 w-full min-w-0 rounded-md border-white/20 bg-white/10 px-3 text-left text-sm text-white backdrop-blur-sm transition hover:border-white/30 hover:bg-white/20 [&>svg]:hidden"
+                  className="relative h-10 w-full min-w-0 justify-center rounded-md border-white/20 bg-white/10 px-4 text-center text-sm text-white backdrop-blur-sm transition hover:border-white/30 hover:bg-white/20 [&>svg]:hidden"
                   aria-label={t("matches.filters.statisticsCoverage")}
                 >
                   <span
-                    className={`flex-1 truncate ${statisticsCoverageFilter === "all" ? "text-white/70" : "text-white"}`}
+                    className={`flex-1 truncate text-center ${statisticsCoverageFilter === "all" ? "text-white/70" : "text-white"}`}
                   >
                     <SelectValue placeholder={t("matches.filters.allStatistics")} />
                   </span>
-                  <span className="text-xs text-white/60">▾</span>
+                  <span className="absolute right-3 text-xs text-white/60">▾</span>
                 </SelectTrigger>
                 <SelectContent className="border-white/20 bg-[#071A3B] text-white">
-                  <SelectItem className="focus:bg-white/10 focus:text-white" value="all">{t("matches.filters.allStatistics")}</SelectItem>
-                  <SelectItem className="focus:bg-white/10 focus:text-white" value="full">{t("matches.filters.fullStatistics")}</SelectItem>
-                  <SelectItem className="focus:bg-white/10 focus:text-white" value="partial">{t("matches.filters.partialStatistics")}</SelectItem>
-                  <SelectItem className="focus:bg-white/10 focus:text-white" value="none">{t("matches.filters.withoutStatistics")}</SelectItem>
+                  <SelectItem className="focus:bg-white/10 focus:text-white" value="all">
+                    {t("matches.filters.allStatistics")}
+                  </SelectItem>
+                  <SelectItem className="focus:bg-white/10 focus:text-white" value="full">
+                    {t("matches.filters.fullStatistics")}
+                  </SelectItem>
+                  <SelectItem className="focus:bg-white/10 focus:text-white" value="partial">
+                    {t("matches.filters.partialStatistics")}
+                  </SelectItem>
+                  <SelectItem className="focus:bg-white/10 focus:text-white" value="none">
+                    {t("matches.filters.withoutStatistics")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </section>
+
+          <div className="mb-6 flex items-stretch gap-4">
+            <div className="flex shrink-0 items-center border-r-2 border-estonia-blue pr-4 text-2xl font-bold leading-tight tracking-widest text-white">
+              {t("matches.importantLabel")}
+            </div>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-white/55">
+              {t("common.databaseExplanationBefore")}{" "}
+              <a
+                href="https://volley.ee/evf/koondiste-biograafia"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-dotted underline-offset-4 hover:text-white"
+              >
+                {t("common.databaseExplanationLink")}
+                <ExternalLink className="ml-1 inline-block h-3 w-3 align-baseline" />
+              </a>
+              {t("common.databaseExplanationAfter")} {t("matches.additionalSetsInfo")}
+            </p>
+          </div>
 
           {selectedOpponentRecord ? (
             <div className="mb-6 rounded-xl border border-white/15 bg-white/5 p-4">
@@ -431,12 +444,7 @@ export function MatchesPage({ source = "men" }: { source?: MatchesSource }) {
             ) : (
               <ul className="divide-y divide-white/10">
                 {filtered.map((m) => (
-                  <MatchRow
-                    key={m.match_id}
-                    match={m}
-                    matchType={matchType}
-                    source={source}
-                  />
+                  <MatchRow key={m.match_id} match={m} matchType={matchType} source={source} />
                 ))}
               </ul>
             )}
@@ -458,9 +466,19 @@ function RecordKpi({ label, value }: { label: string; value: number }) {
   );
 }
 
-function Kpi({ label, value }: { label: string; value: number | string }) {
+function Kpi({
+  label,
+  value,
+  divider = true,
+  dividerColor = "border-estonia-blue",
+}: {
+  label: string;
+  value: number | string;
+  divider?: boolean;
+  dividerColor?: string;
+}) {
   return (
-    <div className="border-l-2 border-estonia-blue pl-4 text-center">
+    <div className={`${divider ? `border-l-2 ${dividerColor} pl-4` : ""} text-center`}>
       <div className="font-display text-3xl">
         {typeof value === "number" ? value.toLocaleString("en-US") : value}
       </div>
@@ -469,30 +487,8 @@ function Kpi({ label, value }: { label: string; value: number | string }) {
   );
 }
 
-function StatGroup({
-  title,
-  total,
-  wins,
-}: {
-  title: string;
-  total: number;
-  wins: number;
-}) {
-  const { t } = useTranslation();
-  const winPct = total > 0 ? Math.round((wins / total) * 100) : 0;
-
-  return (
-    <div className="rounded-lg border border-white/20 bg-white/5 p-4">
-      <div className="mb-4 border-b border-white/10 pb-2 text-center text-xs font-bold uppercase tracking-[0.22em] text-white sm:text-sm">
-        {title}
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 text-center">
-        <Kpi label={t("common.total")} value={total} />
-        <Kpi label={t("common.winPct")} value={`${winPct}%`} />
-      </div>
-    </div>
-  );
+function winPercent(wins: number, total: number) {
+  return total > 0 ? Math.round((wins / total) * 100) : 0;
 }
 
 function Segmented({
@@ -502,22 +498,47 @@ function Segmented({
 }: {
   value: string;
   onChange: (v: string) => void;
-  options: { value: string; label: string }[];
+  options: {
+    value: string;
+    label: string;
+    total: number;
+    winPct: number;
+  }[];
 }) {
+  const { t } = useTranslation();
   return (
-    <div className="grid w-full grid-cols-2 overflow-hidden rounded-md border border-white/20 bg-white/10 text-xs font-semibold uppercase tracking-[0.12em] sm:grid-cols-4">
-      {options.map((o, index) => {
-        const active = o.value === value;
-        return (
+    <div className="w-full overflow-hidden rounded-md border border-white/20 bg-white/10 text-xs font-semibold uppercase tracking-[0.12em]">
+      <div className="grid grid-cols-2 sm:grid-cols-4">
+        {options.map((o, index) => {
+          const active = o.value === value;
+          return (
+            <button
+              key={o.value}
+              onClick={() => onChange(o.value)}
+              className={`min-w-0 px-2 py-1.5 text-center text-xs uppercase leading-tight transition-colors sm:px-3 sm:py-1.5 sm:text-base ${index % 2 === 0 ? "border-r border-white/20" : ""} ${index < 2 ? "border-b border-white/20 sm:border-b-0" : ""} ${index < 3 ? "sm:border-r sm:border-white/20" : ""} ${active ? "bg-estonia-blue text-white" : "text-white/70 hover:bg-white/10"}`}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-2 border-t border-white/20 bg-white/5 text-white sm:grid-cols-4">
+        {options.map((o, index) => (
           <button
-            key={o.value}
+            key={`${o.value}-stats`}
+            type="button"
             onClick={() => onChange(o.value)}
-            className={`min-h-11 min-w-0 px-2 py-2 text-center text-[10px] uppercase leading-tight transition-colors sm:px-3 sm:text-xs ${index % 2 === 0 ? "border-r border-white/20" : ""} ${index < 2 ? "border-b border-white/20 sm:border-b-0" : ""} ${index < 3 ? "sm:border-r sm:border-white/20" : ""} ${active ? "bg-estonia-blue text-white" : "text-white/70 hover:bg-white/10"}`}
+            className={`grid cursor-pointer grid-cols-2 gap-2 px-3 py-2 text-center transition-colors ${o.value === value ? "bg-estonia-blue" : "hover:bg-white/10"} ${index % 2 === 0 ? "border-r border-white/20" : ""} ${index < 2 ? "border-b border-white/20 sm:border-b-0" : ""} ${index < 3 ? "sm:border-r sm:border-white/20" : ""}`}
           >
-            {o.label}
+            <Kpi label={t("matches.gamesCount")} value={o.total} divider={false} />
+            <Kpi
+              label={t("common.winPct")}
+              value={`${o.winPct}%`}
+              dividerColor={o.value === value ? "border-white" : "border-estonia-blue"}
+            />
           </button>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }
@@ -591,7 +612,9 @@ function MatchRow({
       </div>
 
       <div className="col-span-3 flex items-center justify-center gap-2 text-center">
-        <span className="font-display text-xl uppercase tracking-[0.08em] text-white">{opponent || "—"}</span>
+        <span className="font-display text-xl uppercase tracking-[0.08em] text-white">
+          {opponent || "—"}
+        </span>
       </div>
 
       <div className="col-span-3 flex items-center justify-center">
@@ -633,7 +656,9 @@ function MatchRow({
       </div>
 
       {detailLine ? (
-        <div className="col-span-13 text-center text-xs font-semibold text-amber-300">{detailLine}</div>
+        <div className="col-span-13 text-center text-xs font-semibold text-amber-300">
+          {detailLine}
+        </div>
       ) : null}
     </li>
   );

@@ -29,7 +29,14 @@ export function CoachesPage({ source = "men" }: { source?: CoachSource }) {
     }
 
     const [sortField, setSortField] = useState<
-        "amMatches" | "amWinPct" | "vmMatches" | "vmWinPct" | "allMatches" | "allWinPct"
+        | "amMatches"
+        | "amWinPct"
+        | "vmMatches"
+        | "vmWinPct"
+        | "mamMatches"
+        | "mamWinPct"
+        | "allMatches"
+        | "allWinPct"
     >("amMatches");
 
     const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
@@ -46,7 +53,15 @@ export function CoachesPage({ source = "men" }: { source?: CoachSource }) {
     });
 
     function handleSort(
-        field: "amMatches" | "amWinPct" | "vmMatches" | "vmWinPct" | "allMatches" | "allWinPct",
+        field:
+            | "amMatches"
+            | "amWinPct"
+            | "vmMatches"
+            | "vmWinPct"
+            | "mamMatches"
+            | "mamWinPct"
+            | "allMatches"
+            | "allWinPct",
     ) {
         if (sortField === field) {
             setSortDirection(sortDirection === "asc" ? "desc" : "asc");
@@ -65,26 +80,30 @@ export function CoachesPage({ source = "men" }: { source?: CoachSource }) {
             <div className="text-white">
                 <main className="mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10">
                     <div className="overflow-x-auto rounded-xl border border-white/15 bg-white/5">
-                        <div className="min-w-[1120px]">
+                        <div className="min-w-[720px]">
                             {/* Group Header */}
                             <div className="border-b border-white/15 bg-white/5">
-                                <div className="grid grid-cols-16 px-6 pt-4 text-[10px] font-bold uppercase tracking-widest">
+                                <div className="grid grid-cols-20 gap-1 px-3 pt-3 text-xs font-bold uppercase tracking-widest lg:gap-3 lg:px-6">
                                     <div className="col-span-4" />
 
-                                    <div className="col-span-4 text-center text-white/55">
+                                    <div className="col-span-4 text-center text-white">
                                         {t("common.official")}
                                     </div>
 
-                                    <div className="col-span-4 text-center text-white/55">
+                                    <div className="col-span-4 border-l border-white/15 text-center text-white">
                                         {t("common.competitive")}
                                     </div>
 
-                                    <div className="col-span-4 text-center text-white/55">
+                                    <div className="col-span-4 border-l border-white/15 text-center text-white">
+                                        {t("players.nonOfficialMatches")}
+                                    </div>
+
+                                    <div className="col-span-4 border-l border-white/15 text-center text-white">
                                         {t("common.allMatches")}
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-16 gap-3 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-white/55">
+                                <div className="grid grid-cols-20 gap-1 px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-white/55 lg:gap-3 lg:px-6">
                                     <div className="col-span-4"></div>
 
                                     <button
@@ -107,7 +126,7 @@ export function CoachesPage({ source = "men" }: { source?: CoachSource }) {
 
                                     <button
                                         onClick={() => handleSort("vmMatches")}
-                                        className={`col-span-2 text-center uppercase tracking-widest transition-colors hover:text-estonia-blue ${sortField === "vmMatches" ? "text-estonia-blue" : ""
+                                        className={`col-span-2 border-l border-white/15 text-center uppercase tracking-widest transition-colors hover:text-estonia-blue ${sortField === "vmMatches" ? "text-estonia-blue" : ""
                                             }`}
                                     >
                                         {t("common.matches")}
@@ -124,8 +143,26 @@ export function CoachesPage({ source = "men" }: { source?: CoachSource }) {
                                     </button>
 
                                     <button
+                                        onClick={() => handleSort("mamMatches")}
+                                        className={`col-span-2 border-l border-white/15 text-center uppercase tracking-widest transition-colors hover:text-estonia-blue ${sortField === "mamMatches" ? "text-estonia-blue" : ""
+                                            }`}
+                                    >
+                                        {t("common.matches")}
+                                        {SortIcon("mamMatches")}
+                                    </button>
+
+                                    <button
+                                        onClick={() => handleSort("mamWinPct")}
+                                        className={`col-span-2 text-center uppercase tracking-widest transition-colors hover:text-estonia-blue ${sortField === "mamWinPct" ? "text-estonia-blue" : ""
+                                            }`}
+                                    >
+                                        {t("common.winPct")}
+                                        {SortIcon("mamWinPct")}
+                                    </button>
+
+                                    <button
                                         onClick={() => handleSort("allMatches")}
-                                        className={`col-span-2 text-center uppercase tracking-widest transition-colors hover:text-estonia-blue ${sortField === "allMatches" ? "text-estonia-blue" : ""
+                                        className={`col-span-2 border-l border-white/15 text-center uppercase tracking-widest transition-colors hover:text-estonia-blue ${sortField === "allMatches" ? "text-estonia-blue" : ""
                                             }`}
                                     >
                                         {t("common.matches")}
@@ -147,7 +184,7 @@ export function CoachesPage({ source = "men" }: { source?: CoachSource }) {
                             {sortedCoaches.map((coach) => (
                                 <div
                                     key={coach.coach_id}
-                                    className="grid grid-cols-16 items-center gap-3 border-t border-white/10 px-6 py-4 hover:bg-white/10"
+                                    className="grid grid-cols-20 items-center gap-1 border-t border-white/10 px-3 py-0 hover:bg-white/10 lg:gap-3 lg:px-6"
                                 >
                                     <div className="col-span-4 flex items-center gap-3">
                                         <CoachAvatar
@@ -173,13 +210,19 @@ export function CoachesPage({ source = "men" }: { source?: CoachSource }) {
 
                                     <div className="col-span-2 text-center text-white/85">{coach.amWinPct}%</div>
 
-                                    <div className="col-span-2 text-center">
+                                    <div className="col-span-2 border-l border-white/15 text-center">
                                         <span className="font-semibold text-white">{coach.vmMatches}</span>
                                     </div>
 
                                     <div className="col-span-2 text-center text-white/85">{coach.vmWinPct}%</div>
 
-                                    <div className="col-span-2 text-center">
+                                    <div className="col-span-2 border-l border-white/15 text-center">
+                                        <span className="font-semibold text-white">{coach.mamMatches}</span>
+                                    </div>
+
+                                    <div className="col-span-2 text-center text-white/85">{coach.mamWinPct}%</div>
+
+                                    <div className="col-span-2 border-l border-white/15 text-center">
                                         <span className="font-semibold text-white">{coach.allMatches}</span>
                                     </div>
 
@@ -209,7 +252,7 @@ function CoachAvatar({
             <img
                 src={photoUrl}
                 alt={`${firstName} ${lastName}`}
-                className="h-10 w-10 rounded-full object-cover"
+                className="h-10 w-10 rounded-full object-cover object-[50%_0%]"
             />
         );
     }
