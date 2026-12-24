@@ -151,11 +151,11 @@ export function TriviaPage() {
             setScore: "Geimi skoor",
             durationMinutes: "Minutid",
             matchType: "Mängu tüüp",
-            era: "Punktisüsteem",
+            era: "Vali ajastu:",
             eras: {
-                twentyFive: "25-punkti-süsteem",
+                twentyFive: "Geimi pikkus: 25 punkti",
                 twoSet: "2-geimi-süsteem",
-                fifteen: "15-punkti süsteem",
+                fifteen: "Geimi pikkus: 15 punkti",
                 all: "Kõik süsteemid",
             },
             matchLength: "Mängu pikkus",
@@ -222,7 +222,7 @@ export function TriviaPage() {
             setScore: "Set Score",
             durationMinutes: "Minutes",
             matchType: "Match type",
-            era: "Era",
+            era: "Choose an era",
             eras: {
                 twentyFive: "25 point era",
                 twoSet: "2 set era",
@@ -620,6 +620,7 @@ export function TriviaPage() {
                         onChange={(next) => setYears(next.filter((value) => value !== "all"))}
                         placeholder={t("players.statsFilter.allYears")}
                         className="w-full"
+                        align="center"
                     />
                     <MultiSelect
                         options={filterOptions.competitions}
@@ -627,6 +628,7 @@ export function TriviaPage() {
                         onChange={(next) => setCompetitions(next.filter((value) => value !== "all"))}
                         placeholder={t("players.statsFilter.allCompetitions")}
                         className="w-full"
+                        align="center"
                     />
                     <MultiSelect
                         options={filterOptions.opponents}
@@ -634,6 +636,7 @@ export function TriviaPage() {
                         onChange={(next) => setOpponents(next.filter((value) => value !== "all"))}
                         placeholder={t("players.statsFilter.allOpponents")}
                         className="w-full"
+                        align="center"
                     />
                 </div>
             </div>
@@ -684,16 +687,21 @@ export function TriviaPage() {
                                         />
                                     )}
                                     {(section.group === "matchPoints" || section.group === "setPoints") && (
+                                        <>
+                                        <p className="mb-2 text-center text-xs font-semibold text-slate-600">{text.era}</p>
                                         <ToggleRow
                                             options={[
                                                 { value: "25", label: text.eras.twentyFive },
-                                                { value: "2set", label: text.eras.twoSet },
+                                                ...(source === "men"
+                                                    ? [{ value: "2set", label: text.eras.twoSet }]
+                                                    : []),
                                                 { value: "15", label: text.eras.fifteen },
                                                 { value: "all", label: text.eras.all },
                                             ] as { value: TriviaEra; label: string }[]}
                                             active={era}
                                             onSelect={setEra}
                                         />
+                                        </>
                                     )}
                                     {section.content}
                                 </div>

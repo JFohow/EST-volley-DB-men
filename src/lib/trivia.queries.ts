@@ -216,6 +216,7 @@ export type TriviaModeData = {
 };
 
 export type TriviaRawData = {
+    source: "men" | "women";
     matches: TriviaMatchBase[];
     sets: MatchSetRow[];
     appearances: AppearanceRow[];
@@ -243,7 +244,9 @@ export type TriviaFilterOptions = {
 };
 
 const ERA_CUTOFF_DATE = "1999-01-01";
+const WOMEN_25_ERA_CUTOFF_DATE = "1998-01-01";
 const TWO_SET_ERA_MATCH_IDS = new Set<number>([41, 40, 39, 38, 37, 36, 35, 30]);
+const OFFICIAL_SET_COUNT = 5;
 
 function matchesMode(match: TriviaMatchBase, mode: TriviaMode): boolean {
     switch (mode) {
@@ -258,7 +261,19 @@ function matchesMode(match: TriviaMatchBase, mode: TriviaMode): boolean {
     }
 }
 
-function matchesEra(match: TriviaMatchBase, era: TriviaEra): boolean {
+function matchesEra(match: TriviaMatchBase, era: TriviaEra, source: "men" | "women"): boolean {
+    if (source === "women") {
+        switch (era) {
+            case "25":
+                return match.match_date >= WOMEN_25_ERA_CUTOFF_DATE;
+            case "2set":
+                return false;
+            case "15":
+                return match.match_date < WOMEN_25_ERA_CUTOFF_DATE;
+            case "all":
+                return true;
+        }
+    }
     switch (era) {
         case "25":
             return match.match_date >= ERA_CUTOFF_DATE;
@@ -295,7 +310,7 @@ export function buildTriviaFilterOptions(
     const base = raw.matches.filter(
         (match) =>
             matchesMode(match, filters.mode) &&
-            matchesEra(match, filters.era) &&
+            matchesEra(match, filters.era, raw.source) &&
             matchesLength(match, filters.matchLength),
     );
 
@@ -468,12 +483,15 @@ async function fetchTriviaData(source: "men" | "women" = "men"): Promise<TriviaR
         fetchAllAppearances(db),
         fetchAllPlayers(db),
     ]);
-    return { matches, sets, appearances, players };
+    return { source, matches, sets, appearances, players };
 }
 
 export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters): TriviaModeData {
-    const { matches, sets, appearances, players } = raw;
+    const { matches, appearances, players } = raw;
     const playersById = new Map(players.map((player) => [player.player_id, player]));
+    // Official matches only count the first OFFICIAL_SET_COUNT sets; higher set numbers are additional sets.
+    const setNumberLimit = filters.mode === "official" ? OFFICIAL_SET_COUNT : Number.POSITIVE_INFINITY;
+    const sets = raw.sets.filter((set) => set.set_number <= setNumberLimit);
 
     const setsByMatch = new Map<number, MatchSetRow[]>();
     for (const set of sets) {
@@ -742,7 +760,7 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
     return buildModeData(
         (match) =>
             matchesMode(match, filters.mode) &&
-            matchesEra(match, filters.era) &&
+            matchesEra(match, filters.era, raw.source) &&
             matchesLength(match, filters.matchLength) &&
             matchesYear(match, filters.years) &&
             matchesCompetition(match, filters.competitions) &&

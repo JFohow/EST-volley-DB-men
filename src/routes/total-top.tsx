@@ -1239,6 +1239,7 @@ export function TotalTopPage() {
                             }
                             placeholder={t("players.statsFilter.allYears")}
                             className="w-full"
+                            align="center"
                         />
                     </div>
 
@@ -1257,6 +1258,7 @@ export function TotalTopPage() {
                             }
                             placeholder={t("players.statsFilter.allCompetitions")}
                             className="w-full"
+                            align="center"
                         />
                     </div>
 
@@ -1272,6 +1274,7 @@ export function TotalTopPage() {
                             }
                             placeholder={t("players.statsFilter.allOpponents")}
                             className="w-full"
+                            align="center"
                         />
                     </div>
                 </div>
