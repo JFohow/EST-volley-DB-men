@@ -97,7 +97,8 @@ export function TotalTopError({ error, reset }: { error: Error; reset: () => voi
 }
 
 function getStatValue(group: PlayerTotals, stat: TotalTopStatKey) {
-    if (stat === "matchesPlayed" || stat === "setsPlayed") return null;
+    if (stat === "matchesPlayed") return group.games;
+    if (stat === "setsPlayed") return group.sets;
     if (stat === "serveErrorsLeast") return group.serveErrors;
     if (stat === "serveErrorPct") {
         if (group.serveErrorPctTotal <= 0) return null;
@@ -148,6 +149,7 @@ function getPerGameValue(group: PlayerTotals, stat: TotalTopStatKey) {
         return null;
     }
 
+    if (stat === "matchesPlayed") return null;
     const total = getStatValue(group, stat);
     return total == null ? null : total / group.statisticsGames;
 }
