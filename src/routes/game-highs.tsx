@@ -213,11 +213,14 @@ function getTopTenColumnWidths(
   );
   // Headers are uppercase with letter spacing, so they render wider than their character count.
   const HEADER_WIDTH_FACTOR = 1.4;
+  // Numbers are shown rounded (percentages with a "%" sign), so measure that, not the raw float.
+  const displayLength = (value: unknown): number =>
+    typeof value === "number" ? String(Math.round(value)).length + 1 : String(value ?? "").length;
   const weights = columns.map((column) =>
     Math.max(
       3,
       Math.ceil((headerLabels[column] ?? "").length * HEADER_WIDTH_FACTOR),
-      ...items.flatMap((item) => (item ? [String(item[column] ?? "").length] : [])),
+      ...items.flatMap((item) => (item ? [displayLength(item[column])] : [])),
     ),
   );
   const total = weights.reduce((sum, weight) => sum + weight, 0);
@@ -1058,10 +1061,10 @@ export function GameHighsPage() {
 
     const tieBreakerDescription: Partial<Record<PlayerMetricKey, string>> = {
       pointsPerGame: isEstonian
-        ? "Võrdsete punktide korral kasutatakse viigilahutajana rünnakute koguarvu. Eelistatakse väiksemat rünnakute arvu."
+        ? "Viigilahutaja: võrdsete punktide korral eelistatakse väiksemat rünnakute koguarvu"
         : "Total Attacks is used as a tie-breaker in case of equal points.",
       serveAces: isEstonian
-        ? "Võrdsete ässade korral kasutatakse viigilahutajana servi koguarvu. Eelistatakse väiksemat servide arvu."
+        ? "Viigilahutaja: võrdsete ässade korral eelistatakse väiksemat servide arvu."
         : "Serve Attempts is used as a tie-breaker in case of equal aces.",
       serveErrorsMost: isEstonian
         ? "Võrdsete servivigade korral kasutatakse viigilahutajana servi koguarvu. Eelistatakse väiksemat servide arvu."
