@@ -20,6 +20,7 @@ import {
     type UnavailableStatField,
 } from "@/lib/match-unavailable-stats";
 import { useTranslation } from "react-i18next";
+import { PlayerName } from "@/components/player-name";
 
 const positionOrder = ["SET", "OPP", "OH", "MB", "LIB"];
 
@@ -1336,7 +1337,7 @@ export function TotalTopPage() {
                                                         href={row.best.playerHref}
                                                         className="block font-semibold text-estonia-dark hover:text-estonia-blue hover:underline"
                                                     >
-                                                        {row.best.name}
+                                                        <PlayerName name={row.best.name} />
                                                     </a>
                                                     <div className="text-xs uppercase tracking-[0.08em] text-slate-500">
                                                         {row.best.position}
@@ -1431,7 +1432,7 @@ export function TotalTopPage() {
                                                                             href={item.playerHref}
                                                                             className="font-medium text-estonia-dark hover:text-estonia-blue hover:underline"
                                                                         >
-                                                                            {item.name}
+                                                                            <PlayerName name={item.name} />
                                                                         </a>
                                                                     </td>
                                                                     <td className="px-2 py-2 text-center text-sm text-slate-700">

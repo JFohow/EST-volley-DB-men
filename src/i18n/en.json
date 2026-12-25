@@ -34,8 +34,9 @@
             "serveMistakesMostInMatch": "Serve mistakes (most)",
             "serveMistakesLeastInMatch": "Serve mistakes (least)",
             "receptionsInMatch": "Receptions",
-            "receptionMistakesMostInMatch": "Reception Mistakes (most)",
-            "receptionMistakesLeastInMatch": "Reception Mistakes (least)",
+            "receptionMistakes": "Reception errors",
+            "receptionMistakesMostInMatch": "Most reception errors",
+            "receptionMistakesLeastInMatch": "Fewest reception errors",
             "receptionErrorPct": "Error %",
             "receptionNegativeMost": "Negative (most)",
             "receptionNegativeLeast": "Negative (least)",
@@ -107,7 +108,7 @@
             "competition": "Competition",
             "rank": "#",
             "value": "Value",
-            "position": "Position",
+            "position": "Pos",
             "matchLink": "Match"
         }
     },
@@ -122,7 +123,7 @@
         "table": {
             "rank": "#",
             "name": "Name",
-            "position": "Position",
+            "position": "Pos",
             "totals": "Totals",
             "perGame": "Per game",
             "short": {

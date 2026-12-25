@@ -10,15 +10,10 @@ import {
 } from "@/lib/game-highs.queries";
 import { matchPath, playerPath, useDataSource } from "@/lib/data-source";
 import { getByStatsVersion, type StatsVersion } from "@/lib/stats-version";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";
 import MultiSelect from "@/components/ui/multi-select";
 import { useTranslation } from "react-i18next";
+import { PlayerName } from "@/components/player-name";
 
 const positionOrder = ["SET", "OPP", "OH", "MB", "LIB"];
 
@@ -115,6 +110,67 @@ const categoryRules: Record<GameHighCategory, CategoryRule> = {
   attackEfficiencyWorst: { ...ATTACK_MIN_ATTEMPTS, isPercent: true, sortDirection: "asc" },
 };
 
+type MetricTogglePair = {
+  most: GameHighCategory;
+  least: GameHighCategory;
+  closedLabel: { et: string; en: string };
+  buttonLabels: { et: [string, string]; en: [string, string] };
+};
+
+const METRIC_TOGGLE_PAIRS: readonly MetricTogglePair[] = [
+  {
+    most: "plusMinusBest",
+    least: "plusMinusWorst",
+    closedLabel: { et: "+/-", en: "+/-" },
+    buttonLabels: { et: ["Parim +/-", "Halvim +/-"], en: ["Best +/-", "Worst +/-"] },
+  },
+  {
+    most: "serveErrorsMost",
+    least: "serveErrorsLeast",
+    closedLabel: { et: "Servivigu", en: "Serve mistakes" },
+    buttonLabels: { et: ["Kõige rohkem", "Kõige vähem"], en: ["Most", "Fewest"] },
+  },
+  {
+    most: "receptionErrors",
+    least: "receptionErrorsLeast",
+    closedLabel: { et: "Vastuvõtuvigu", en: "Reception errors" },
+    buttonLabels: { et: ["Kõige rohkem", "Kõige vähem"], en: ["Most", "Fewest"] },
+  },
+  {
+    most: "receptionNegativeMost",
+    least: "receptionNegativeLeast",
+    closedLabel: { et: "Negatiivseid vv-e", en: "Negative receptions" },
+    buttonLabels: { et: ["Kõige rohkem", "Kõige vähem"], en: ["Most", "Fewest"] },
+  },
+  {
+    most: "receptionPositiveMost",
+    least: "receptionPositiveLeast",
+    closedLabel: { et: "Positiivseid vv-e", en: "Positive receptions" },
+    buttonLabels: { et: ["Kõige rohkem", "Kõige vähem"], en: ["Most", "Fewest"] },
+  },
+  {
+    most: "receptionExcellentMost",
+    least: "receptionExcellentLeast",
+    closedLabel: { et: "Ideaalseid vv-e", en: "Excellent receptions" },
+    buttonLabels: { et: ["Kõige rohkem", "Kõige vähem"], en: ["Most", "Fewest"] },
+  },
+  {
+    most: "attackKillPctBest",
+    least: "attackKillPctWorst",
+    closedLabel: { et: "Rünnaku %", en: "Attack %" },
+    buttonLabels: { et: ["Parim", "Halvim"], en: ["Best", "Worst"] },
+  },
+  {
+    most: "attackEfficiencyBest",
+    least: "attackEfficiencyWorst",
+    closedLabel: { et: "Rünnakuefektiivsus %", en: "Attack efficiency" },
+    buttonLabels: { et: ["Parim", "Halvim"], en: ["Best", "Worst"] },
+  },
+];
+
+const getMetricTogglePair = (key: string) =>
+  METRIC_TOGGLE_PAIRS.find((pair) => pair.most === key || pair.least === key) ?? null;
+
 type ServeContextKey =
   "serveTotal" | "serveErrors" | "serveAces" | "serveAcePct" | "serveErrorPct" | "errorsPerAce";
 type ReceptionContextKey =
@@ -136,6 +192,37 @@ type AttackContextKey =
   | "attackBlocked"
   | "attackKillPct"
   | "attackEfficiency";
+
+// Column widths are proportional to the longest content in each column across both sides of a toggle pair,
+// so most/least share the same layout.
+function getTopTenColumnWidths(
+  metric: string,
+  items: ReadonlyArray<Record<string, unknown>>,
+  headerLabels: Record<string, string>,
+): string[] {
+  const columns = ["rankLabel", "name", "position"];
+  if (!isValueColumnHidden(metric)) columns.push("value");
+  columns.push(
+    ...getReceptionContextKeys(metric),
+    ...getServeContextKeys(metric),
+    ...getAttackContextKeys(metric),
+    "opponent",
+    "score",
+    "date",
+    "competition",
+  );
+  // Headers are uppercase with letter spacing, so they render wider than their character count.
+  const HEADER_WIDTH_FACTOR = 1.4;
+  const weights = columns.map((column) =>
+    Math.max(
+      3,
+      Math.ceil((headerLabels[column] ?? "").length * HEADER_WIDTH_FACTOR),
+      ...items.flatMap((item) => (item ? [String(item[column] ?? "").length] : [])),
+    ),
+  );
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  return weights.map((weight) => `${(weight / total) * 100}%`);
+}
 
 function getServeContextKeys(metric: string): ServeContextKey[] {
   switch (metric) {
@@ -351,7 +438,11 @@ function getAttackContextKeys(metric: string): AttackContextKey[] {
 
 function isMergedAttackRow(
   metric: string,
-  item: { attackErrors?: number | null; attackBlocked?: number | null; attackErrorsCombined?: number | null },
+  item: {
+    attackErrors?: number | null;
+    attackBlocked?: number | null;
+    attackErrorsCombined?: number | null;
+  },
 ): boolean {
   return (
     metric !== "attackErrorsCombined" &&
@@ -485,7 +576,7 @@ const GAME_HIGH_BLOCK_BY_KEY: Record<string, GameHighBlock> = {
   receptionEfficiencyPct: "reception",
   receptionEfficiency: "reception",
   attackTotal: "attacks",
-    attackErrorsCombined: "attacks",
+  attackErrorsCombined: "attacks",
   attackErrors: "attacks",
   attackBlocked: "attacks",
   attackKills: "attacks",
@@ -547,13 +638,16 @@ function getTeamMinAttempts(
 const thresholdNouns: Record<"serveTotal" | "receptionTotal" | "attackTotal", [string, string]> = {
   serveTotal: ["Serves", "servi"],
   receptionTotal: ["Receptions", "vastuvõttu"],
-  attackTotal: ["Attacks", "rünnet"],
+  attackTotal: ["Attacks", "rünnakut"],
 };
 
 function getThresholdLabel(key: string, isEstonian: boolean): string | null {
   const threshold = getTeamMinAttempts(key);
   if (!threshold) return null;
   const [en, et] = thresholdNouns[threshold.field];
+  if (isEstonian && threshold.field === "attackTotal") {
+    return `Minimaalselt ${threshold.min} ${et}`;
+  }
   return `Min ${threshold.min} ${isEstonian ? et : en}`;
 }
 
@@ -1203,9 +1297,14 @@ export function GameHighsPage() {
       });
 
       const best = topTenWithRanks[0] ?? null;
+      const togglePair = getMetricTogglePair(metric);
       return {
         key: metric,
-        metric: metricLabel[metric],
+        metric: togglePair
+          ? isEstonian
+            ? togglePair.closedLabel.et
+            : togglePair.closedLabel.en
+          : metricLabel[metric],
         topTenMetric: metricLabel[metric],
         best,
         topTen: topTenWithRanks,
@@ -1425,7 +1524,7 @@ export function GameHighsPage() {
       });
 
       const teamValue = (field: string): number | null => teamTotals.get(field) ?? null;
-            const points = teamValue("points");
+      const points = teamValue("points");
       const breakPoints = teamValue("break_points");
       const plusMinus = teamValue("plus_minus");
       const serveTotal = teamValue("serve_total");
@@ -1512,7 +1611,11 @@ export function GameHighsPage() {
     });
 
     const metrics = [
-      { key: "points", label: isEstonian ? "Punkte" : t("players.statsField.points"), direction: "desc" as const },
+      {
+        key: "points",
+        label: isEstonian ? "Punkte" : t("players.statsField.points"),
+        direction: "desc" as const,
+      },
       {
         key: "oppErrors",
         label: isEstonian ? "Vastase vead" : "Opposition Errors",
@@ -2013,6 +2116,38 @@ export function GameHighsPage() {
   const toggleBlock = (block: GameHighBlock) =>
     setOpenBlocks((current) => ({ ...current, [block]: !current[block] }));
 
+  const getTopTenHeaderLabels = (metric: string): Record<string, string> => ({
+    rankLabel: "#",
+    name: t("gameHighs.table.name"),
+    position: t("gameHighs.table.position"),
+    value: getTopTenValueLabel(metric),
+    ...receptionContextLabels,
+    ...serveContextLabels,
+    ...attackContextLabels,
+    opponent: t("gameHighs.table.opponent"),
+    score: isEstonian ? "Skoor" : "Score",
+    date: t("gameHighs.table.date"),
+    competition: t("gameHighs.table.competition"),
+  });
+
+  const getPairedTopTen = (key: string) => {
+    const pair = getMetricTogglePair(key);
+    if (!pair) return [];
+    const otherKey = key === pair.most ? pair.least : pair.most;
+    return playerGameHighRows.find((row) => row.key === otherKey)?.topTen ?? [];
+  };
+
+  const [metricToggleViews, setMetricToggleViews] = useState<Record<string, "most" | "least">>({});
+  const getMetricToggleView = (pair: MetricTogglePair) => metricToggleViews[pair.most] ?? "most";
+  const getVisibleMetricKey = (key: string) => {
+    const pair = getMetricTogglePair(key);
+    if (!pair) return key;
+    return getMetricToggleView(pair) === "most" ? pair.most : pair.least;
+  };
+  const visiblePlayerGameHighRows = playerGameHighRows.filter(
+    (row) => row.key === getVisibleMetricKey(row.key),
+  );
+
   const teamSectionToneClass: Record<string, string> = {
     points: "bg-slate-50/60",
     oppErrors: "bg-slate-50/60",
@@ -2111,7 +2246,9 @@ export function GameHighsPage() {
         })}
       </div>
       <div className="mb-6 text-white">
-        <div className={`grid gap-5 ${viewMode === "PLAYERS" && showResultFilter ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+        <div
+          className={`grid gap-5 ${viewMode === "PLAYERS" && showResultFilter ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+        >
           <div className="text-center">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
               {t("gameHighs.filters.matchType")}
@@ -2272,9 +2409,9 @@ export function GameHighsPage() {
             <div className="min-w-[1180px]">
               <Table className="min-w-full">
                 <TableBody>
-                  {playerGameHighRows.map((row, index) => (
+                  {visiblePlayerGameHighRows.map((row, index) => (
                     <Fragment key={row.key}>
-                      {isGameHighBlockStart(playerGameHighRows, index) && (
+                      {isGameHighBlockStart(visiblePlayerGameHighRows, index) && (
                         <GameHighBlockHeader
                           label={gameHighBlockLabels[GAME_HIGH_BLOCK_BY_KEY[row.key]]}
                           isOpen={openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]]}
@@ -2282,10 +2419,10 @@ export function GameHighsPage() {
                           onToggle={() => toggleBlock(GAME_HIGH_BLOCK_BY_KEY[row.key])}
                         />
                       )}
-                      {openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]] && isGameHighBlockStart(playerGameHighRows, index) && (
-                        <TableRow className="bg-slate-50">{playerColumnHeaders}</TableRow>
-                      )}
-
+                      {openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]] &&
+                        isGameHighBlockStart(visiblePlayerGameHighRows, index) && (
+                          <TableRow className="bg-slate-50">{playerColumnHeaders}</TableRow>
+                        )}
                       <TableRow
                         className={`${playerSectionToneClass[row.key]} ${openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]] ? "" : "hidden"}`}
                       >
@@ -2296,7 +2433,7 @@ export function GameHighsPage() {
                               href={row.best.playerHref}
                               className="font-medium text-estonia-dark hover:text-estonia-blue hover:underline"
                             >
-                              {row.best.name}
+                              <PlayerName name={row.best.name} />
                             </a>
                           ) : (
                             "—"
@@ -2358,24 +2495,74 @@ export function GameHighsPage() {
                       {expandedPlayerMetric === row.key && (
                         <TableRow>
                           <TableCell colSpan={8} className="bg-slate-50/60 p-3">
-                            <div className="mb-2 rounded-md border border-slate-200 bg-slate-100/70 px-3 py-2 text-center">
-                              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-700">
-                                {row.topTenMetric}
-                              </p>
-                              {!(isSetFilter && getTeamMinAttempts(row.key)?.field !== "serveTotal") &&
-                                getThresholdLabel(row.key, isEstonian) && (
-                                <p className="mt-1 text-[11px] text-slate-500">
-                                  {getThresholdLabel(row.key, isEstonian)}
-                                </p>
-                              )}
-                              {getFormulaLabel(row.key, isEstonian) && (
-                                <p className="mt-1 text-[11px] text-slate-500">
-                                  {getFormulaLabel(row.key, isEstonian)}
-                                </p>
-                              )}
+                            <div className="mb-2 overflow-hidden rounded-md border border-slate-200 bg-slate-100/70 text-center">
+                              {getMetricTogglePair(row.key) &&
+                                (() => {
+                                  const pair = getMetricTogglePair(row.key)!;
+                                  const view = getMetricToggleView(pair);
+                                  const labels = isEstonian
+                                    ? pair.buttonLabels.et
+                                    : pair.buttonLabels.en;
+                                  return (
+                                    <div className="grid grid-cols-2 border-b border-slate-200">
+                                      {(["most", "least"] as const).map((side, index) => (
+                                        <button
+                                          key={side}
+                                          type="button"
+                                          onClick={() => {
+                                            setMetricToggleViews((prev) => ({
+                                              ...prev,
+                                              [pair.most]: side,
+                                            }));
+                                            setExpandedPlayerMetric(
+                                              side === "most" ? pair.most : pair.least,
+                                            );
+                                          }}
+                                          aria-pressed={view === side}
+                                          className={`px-4 py-2 text-sm font-semibold uppercase transition ${
+                                            view === side
+                                              ? "bg-estonia-blue text-white"
+                                              : "bg-white text-slate-700 hover:text-estonia-blue"
+                                          }`}
+                                        >
+                                          {labels[index]}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  );
+                                })()}
+                              <div className="px-3 py-2">
+                                {!getMetricTogglePair(row.key) && (
+                                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-700">
+                                    {row.topTenMetric}
+                                  </p>
+                                )}
+                                {!(
+                                  isSetFilter && getTeamMinAttempts(row.key)?.field !== "serveTotal"
+                                ) &&
+                                  getThresholdLabel(row.key, isEstonian) && (
+                                    <p className="mt-1 text-[11px] text-slate-500">
+                                      {getThresholdLabel(row.key, isEstonian)}
+                                    </p>
+                                  )}
+                                {getFormulaLabel(row.key, isEstonian) && (
+                                  <p className="mt-1 text-[11px] text-slate-500">
+                                    {getFormulaLabel(row.key, isEstonian)}
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                              <table className="min-w-[1240px] w-full border-collapse">
+                            <div className="overflow-x-auto rounded-b-lg border border-t-0 border-slate-200 bg-white">
+                              <table className="min-w-[1240px] w-full table-fixed border-collapse">
+                                <colgroup>
+                                  {getTopTenColumnWidths(
+                                    row.key,
+                                    [...row.topTen, ...getPairedTopTen(row.key)],
+                                    getTopTenHeaderLabels(row.key),
+                                  ).map((width, index) => (
+                                    <col key={index} style={{ width }} />
+                                  ))}
+                                </colgroup>
                                 <thead className="bg-slate-50">
                                   <tr>
                                     <th className="px-2 py-2 text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
@@ -2444,7 +2631,7 @@ export function GameHighsPage() {
                                           href={item.playerHref}
                                           className="font-medium text-estonia-dark hover:text-estonia-blue hover:underline"
                                         >
-                                          {item.name}
+                                          <PlayerName name={item.name} />
                                         </a>
                                       </td>
                                       <td className="px-2 py-2 text-center text-sm text-slate-700">
@@ -2489,7 +2676,10 @@ export function GameHighsPage() {
                                             className={`px-2 py-2 text-center text-sm ${highlighted ? "bg-amber-100 font-semibold text-estonia-dark" : "text-slate-700"}`}
                                           >
                                             {isMergedCell
-                                              ? formatAttackContextValue("attackErrorsCombined", item.attackErrorsCombined)
+                                              ? formatAttackContextValue(
+                                                  "attackErrorsCombined",
+                                                  item.attackErrorsCombined,
+                                                )
                                               : formatAttackContextValue(key, item[key])}
                                           </td>
                                         );
@@ -2559,9 +2749,10 @@ export function GameHighsPage() {
                           onToggle={() => toggleBlock(GAME_HIGH_BLOCK_BY_KEY[row.key])}
                         />
                       )}
-                      {openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]] && isGameHighBlockStart(teamGameHighRows, index) && (
-                        <TableRow className="bg-slate-50">{teamColumnHeaders}</TableRow>
-                      )}
+                      {openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]] &&
+                        isGameHighBlockStart(teamGameHighRows, index) && (
+                          <TableRow className="bg-slate-50">{teamColumnHeaders}</TableRow>
+                        )}
 
                       <TableRow
                         className={`${teamSectionToneClass[row.key] ?? "bg-white"} ${openBlocks[GAME_HIGH_BLOCK_BY_KEY[row.key]] ? "" : "hidden"}`}
@@ -2749,7 +2940,10 @@ export function GameHighsPage() {
                                               className={`px-2 py-2 text-center text-sm ${highlighted ? "bg-amber-100 font-semibold text-estonia-dark" : "text-slate-700"}`}
                                             >
                                               {isMergedCell
-                                                ? formatAttackContextValue("attackErrorsCombined", item.attackErrorsCombined)
+                                                ? formatAttackContextValue(
+                                                    "attackErrorsCombined",
+                                                    item.attackErrorsCombined,
+                                                  )
                                                 : formatAttackContextValue(key, item[key])}
                                             </td>
                                           );

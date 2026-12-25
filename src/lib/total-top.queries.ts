@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { womenSupabase } from "@/integrations/supabase/women-client";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
+import { formatPlayerName } from "@/lib/player-name";
 import { pickStatsRowForScope, type StatsScope } from "@/lib/stats-version";
 import {
   addStatCoverage,
@@ -221,6 +222,7 @@ type PlayerRow = {
   player_id: number;
   first_name: string;
   last_name: string;
+  previous_last_name?: string | null;
   position: string | null;
   photo_url: string | null;
 };
@@ -473,9 +475,12 @@ function computeAttackEfficiency(accumulator: TotalsAccumulator): number {
 
 async function fetchTotalTop(source: "men" | "women" = "men"): Promise<TotalTopRow[]> {
   const db = source === "women" ? womenSupabase : supabase;
-  const playersResponse = await db
-    .from("players")
-    .select("player_id, first_name, last_name, position, photo_url");
+  const playersResponse =
+    source === "women"
+      ? await db
+          .from("players")
+          .select("player_id, first_name, last_name, previous_last_name, position, photo_url")
+      : await db.from("players").select("player_id, first_name, last_name, position, photo_url");
 
   if (playersResponse.error) throw playersResponse.error;
 
@@ -641,7 +646,7 @@ async function fetchTotalTop(source: "men" | "women" = "men"): Promise<TotalTopR
 
     return {
       playerId: player.player_id,
-      name: `${player.first_name} ${player.last_name}`,
+      name: formatPlayerName(player.first_name, player.last_name, player.previous_last_name),
       position: player.position,
       photoUrl: player.photo_url,
       appearances: appearancesByPlayer.get(player.player_id) ?? [],

@@ -4,6 +4,7 @@ import { womenSupabase } from "@/integrations/supabase/women-client";
 import type { Database } from "@/integrations/supabase/types";
 import { getAttackErrorsCombined } from "@/lib/attack-errors";
 import { getUnavailableStatSet, type MatchUnavailableStatRow } from "@/lib/match-unavailable-stats";
+import { formatPlayerName } from "@/lib/player-name";
 import { formatSetScore, isKnownSetScore } from "@/lib/set-scores";
 import type { StatsVersion } from "@/lib/stats-version";
 
@@ -67,12 +68,14 @@ type GameHighAppearanceRow = {
         player_id: number;
         first_name: string;
         last_name: string;
+        previous_last_name?: string | null;
         position: string | null;
       }
     | Array<{
         player_id: number;
         first_name: string;
         last_name: string;
+        previous_last_name?: string | null;
         position: string | null;
       }>
     | null;
@@ -224,7 +227,7 @@ async function fetchGameHighs(source: "men" | "women" = "men"): Promise<GameHigh
     const { data, error } = await db
       .from("appearances")
       .select(
-        `appearance_id, player_position_in_match, match_id, players(player_id, first_name, last_name, position), player_match_stats!inner(stats_version, points, plus_minus, break_points, serve_total, serve_aces, serve_errors, reception_total, reception_errors, reception_positive_pct, reception_excellent_pct, reception_positive, reception_excellent, reception_negative, reception_error_pct, reception_negative_pct, reception_efficiency, attack_total, attack_errors, attack_errors_combined, attack_blocked, attack_kills, attack_kill_pct, attack_efficiency, block_points)`,
+        `appearance_id, player_position_in_match, match_id, players(player_id, first_name, last_name${source === "women" ? ", previous_last_name" : ""}, position), player_match_stats!inner(stats_version, points, plus_minus, break_points, serve_total, serve_aces, serve_errors, reception_total, reception_errors, reception_positive_pct, reception_excellent_pct, reception_positive, reception_excellent, reception_negative, reception_error_pct, reception_negative_pct, reception_efficiency, attack_total, attack_errors, attack_errors_combined, attack_blocked, attack_kills, attack_kill_pct, attack_efficiency, block_points)`,
       )
       .gt("appearance_id", lastAppearanceId)
       .order("appearance_id", { ascending: true })
@@ -339,7 +342,7 @@ async function fetchGameHighs(source: "men" | "women" = "men"): Promise<GameHigh
         matchId: item.match_id,
         matchSetCount: match.estonia_sets + match.opponent_sets,
         playerId: player.player_id,
-        name: `${player.first_name} ${player.last_name}`,
+        name: formatPlayerName(player.first_name, player.last_name, player.previous_last_name),
         position: item.player_position_in_match ?? player.position ?? "Unknown",
         statsVersion: stats.stats_version,
         points: unavailableStats.has("points") ? null : stats.points,

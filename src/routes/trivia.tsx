@@ -9,6 +9,7 @@ import {
     buildTriviaModeData,
     triviaOptions,
     type TriviaCityRow,
+    type TriviaCountryRow,
     type TriviaEra,
     type TriviaMatchDurationRow,
     type TriviaMatchLength,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/trivia.queries";
 import { useTranslation } from "react-i18next";
 import { HOME_HERO_BACKGROUND } from "@/lib/home-hero-style";
+import { PlayerName } from "@/components/player-name";
 
 export const Route = createFileRoute("/trivia")({
     head: () => ({
@@ -47,6 +49,7 @@ type Section = {
 type TriviaText = {
     rank: string;
     city: string;
+    country: string;
     matches: string;
     won: string;
     draw: string;
@@ -127,6 +130,7 @@ export function TriviaPage() {
         ? {
             rank: "Koht",
             city: "Linn",
+            country: "Riik",
             matches: "Mänge",
             won: "Võite",
             draw: "Viike",
@@ -198,6 +202,7 @@ export function TriviaPage() {
         : {
             rank: "Rank",
             city: "City",
+            country: "Country",
             matches: "Matches",
             won: "Won",
             draw: "Draw",
@@ -291,6 +296,16 @@ export function TriviaPage() {
         );
     };
 
+    const renderCountrySummary = (row: TriviaCountryRow | undefined): ReactNode => {
+        if (!row) return "—";
+        const name = isEstonian ? row.country : (row.countryEn ?? row.country);
+        return (
+            <span className="font-display text-xl uppercase sm:text-2xl">
+                {name} • {row.count}
+            </span>
+        );
+    };
+
     const getSectionSummary = (sectionKey: string): ReactNode => {
         switch (sectionKey) {
             case "topCities":
@@ -314,7 +329,7 @@ export function TriviaPage() {
                 return row ? `${row.opponentPoints}` : "—";
             }
             case "country":
-                return "—";
+                return renderCountrySummary(modeData.topCountries[0]);
             case "mostTotalPoints": {
                 const row = modeData.mostTotalPointsMatches[0];
                 return row ? `${row.totalPoints}` : "—";
@@ -387,7 +402,7 @@ export function TriviaPage() {
             key: "country",
             group: "venue",
             title: text.sections.country,
-            content: <CitiesTable rows={[]} isEstonian={isEstonian} text={text} />,
+            content: <CountriesTable rows={modeData.topCountries} isEstonian={isEstonian} text={text} />,
         },
         {
             key: "topCities",
@@ -805,7 +820,16 @@ function CitiesTable({
 }) {
     return (
         <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
+            <table className="w-full table-fixed border-collapse text-sm">
+                <colgroup>
+                    <col className="w-[12%]" />
+                    <col className="w-[28%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                </colgroup>
                 <thead className="bg-slate-50">
                     <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                         <th className="px-3 py-3 text-center">{text.rank}</th>
@@ -827,6 +851,66 @@ function CitiesTable({
                             >
                                 <td className="px-2 py-2 text-center font-semibold text-slate-500">{index + 1}</td>
                                 <td className="px-3 py-2 font-semibold text-estonia-dark">{city}</td>
+                                <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
+                                    {row.count}
+                                </td>
+                                <td className="px-2 py-2 text-center text-slate-700">{row.won}</td>
+                                <td className="px-2 py-2 text-center text-slate-700">{row.draw}</td>
+                                <td className="px-2 py-2 text-center text-slate-700">{row.lost}</td>
+                                <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
+                                    {row.wonPct.toFixed(1)}%
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function CountriesTable({
+    rows,
+    isEstonian,
+    text,
+}: {
+    rows: TriviaCountryRow[];
+    isEstonian: boolean;
+    text: TriviaText;
+}) {
+    return (
+        <div className="overflow-x-auto">
+            <table className="w-full table-fixed border-collapse text-sm">
+                <colgroup>
+                    <col className="w-[12%]" />
+                    <col className="w-[28%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                </colgroup>
+                <thead className="bg-slate-50">
+                    <tr className="text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                        <th className="px-3 py-3 text-center">{text.rank}</th>
+                        <th className="px-3 py-3">{text.country}</th>
+                        <th className="px-3 py-3 text-center">{text.matches}</th>
+                        <th className="px-3 py-3 text-center">{text.won}</th>
+                        <th className="px-3 py-3 text-center">{text.draw}</th>
+                        <th className="px-3 py-3 text-center">{text.lost}</th>
+                        <th className="px-3 py-3 text-center">{text.wonPct}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((row, index) => {
+                        const country = isEstonian ? row.country : (row.countryEn ?? row.country);
+                        return (
+                            <tr
+                                key={`${row.country}-${index}`}
+                                className="border-b border-slate-100 last:border-b-0"
+                            >
+                                <td className="px-2 py-2 text-center font-semibold text-slate-500">{index + 1}</td>
+                                <td className="px-3 py-2 font-semibold text-estonia-dark">{country}</td>
                                 <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
                                     {row.count}
                                 </td>
@@ -1027,7 +1111,7 @@ function HeightTable({ rows, text }: { rows: TriviaPlayerHeightRow[]; text: Triv
                         {visibleRows.map((row, index) => (
                             <tr key={row.playerId} className="border-b border-slate-100 last:border-b-0">
                                 <td className="px-2 py-2 font-semibold text-slate-500">{index + 1}</td>
-                                <td className="px-2 py-2 font-medium text-slate-800">{row.name}</td>
+                                <td className="px-2 py-2 font-medium text-slate-800"><PlayerName name={row.name} /></td>
                                 <td className="px-2 py-2 text-center font-semibold text-estonia-dark">
                                     {row.heightCm} cm
                                 </td>
@@ -1103,7 +1187,7 @@ function AgeTable({
                         return (
                             <tr key={`${row.playerId}-${row.matchId}`} className="border-b border-slate-100 last:border-b-0">
                                 <td className="px-2 py-2 text-center font-semibold text-slate-500">{index + 1}</td>
-                                <td className="px-2 py-2 font-medium text-slate-800">{row.name}</td>
+                                <td className="px-2 py-2 font-medium text-slate-800"><PlayerName name={row.name} /></td>
                                 <td className="px-2 py-2">{formatDateDMY(row.date)}</td>
                                 <td className="px-2 py-2 text-slate-800">{opponent}</td>
                                 <td className="px-2 py-2 text-center font-semibold">

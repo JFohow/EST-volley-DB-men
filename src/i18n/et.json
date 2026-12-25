@@ -34,8 +34,9 @@
             "serveMistakesMostInMatch": "Servivigu (kõige rohkem)",
             "serveMistakesLeastInMatch": "Servivigu (kõige vähem)",
             "receptionsInMatch": "Vastuvõtte",
-            "receptionMistakesMostInMatch": "Vastuvõtuvigu (kõige rohkem)",
-            "receptionMistakesLeastInMatch": "Vastuvõtuvigu (kõige vähem)",
+            "receptionMistakes": "Vastuvõtuvigu",
+            "receptionMistakesMostInMatch": "Kõige rohkem vastuvõtuvigu",
+            "receptionMistakesLeastInMatch": "Kõige vähem vastuvõtuvigu",
             "receptionErrorPct": "Vastuvõtuvea %",
             "receptionNegativeMost": "Negatiivseid vv-e (kõige rohkem)",
             "receptionNegativeLeast": "Negatiivseid vv-e (kõige vähem)",
@@ -107,7 +108,7 @@
             "competition": "Võistlus",
             "rank": "#",
             "value": "Tulemus",
-            "position": "Positsioon",
+            "position": "Pos",
             "matchLink": "Mäng"
         }
     },
@@ -122,7 +123,7 @@
         "table": {
             "rank": "#",
             "name": "Nimi",
-            "position": "Positsioon",
+            "position": "Pos",
             "totals": "Kokku",
             "perGame": "Mängu kohta",
             "short": {

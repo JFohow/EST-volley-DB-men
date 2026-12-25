@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { womenSupabase } from "@/integrations/supabase/women-client";
+import { formatPlayerName } from "@/lib/player-name";
 import { isKnownSetScore } from "@/lib/set-scores";
 
 type TriviaMatchBase = {
@@ -12,6 +13,8 @@ type TriviaMatchBase = {
     competition_en: string | null;
     city: string | null;
     city_en: string | null;
+    country?: string | null;
+    country_en?: string | null;
     estonia_sets: number;
     opponent_sets: number;
     has_additional_sets: boolean;
@@ -39,6 +42,7 @@ type PlayerRow = {
     player_id: number;
     first_name: string;
     last_name: string;
+    previous_last_name?: string | null;
     height_cm: number | null;
     position: string | null;
     birth_date: string | null;
@@ -68,7 +72,7 @@ function buildAgeRow(player: PlayerRow, match: TriviaMatchBase): TriviaPlayerAge
     const age = ageOn(player.birth_date, match.match_date);
     return {
         playerId: player.player_id,
-        name: `${player.first_name} ${player.last_name}`,
+        name: formatPlayerName(player.first_name, player.last_name, player.previous_last_name),
         date: match.match_date,
         matchId: match.match_id,
         opponent: match.opponent,
@@ -101,6 +105,19 @@ export type TriviaMode = "official" | "competitive" | "nonCompetitive" | "all";
 export type TriviaCityRow = {
     city: string;
     cityEn: string | null;
+    count: number;
+    won: number;
+    draw: number;
+    lost: number;
+    wonPct: number;
+    share: number;
+    firstYear: string;
+    lastYear: string;
+};
+
+export type TriviaCountryRow = {
+    country: string;
+    countryEn: string | null;
     count: number;
     won: number;
     draw: number;
@@ -199,6 +216,7 @@ export type TriviaModeData = {
     shirtNumbers: TriviaShirtNumberRow[];
     topCities: TriviaCityRow[];
     topAbroadCities: TriviaCityRow[];
+    topCountries: TriviaCountryRow[];
     mostEstoniaPointsMatches: TriviaMatchTotalRow[];
     leastEstoniaPointsMatches: TriviaMatchTotalRow[];
     mostOpponentPointsMatches: TriviaMatchTotalRow[];
@@ -381,22 +399,25 @@ function topBy<T>(items: T[], getValue: (item: T) => number, direction: "asc" | 
     return sorted.slice(0, 10);
 }
 
-async function fetchAllMatches(db: typeof supabase): Promise<TriviaMatchBase[]> {
+async function fetchAllMatches(db: typeof supabase, source: "men" | "women"): Promise<TriviaMatchBase[]> {
     const rows: TriviaMatchBase[] = [];
     let from = 0;
+    // Literal selects per source keep the Supabase row types precise.
+    const selectColumns =
+        source === "men"
+            ? "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, country, country_en, estonia_sets, opponent_sets, has_additional_sets, vm, am, mam"
+            : "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, country, country_en, estonia_sets, opponent_sets, has_additional_sets, vm, am, mam";
 
     while (true) {
         const { data, error } = await db
             .from("matches")
-            .select(
-                "match_id, match_date, opponent, opponent_en, competition, competition_en, city, city_en, estonia_sets, opponent_sets, has_additional_sets, vm, am, mam"
-            )
+            .select(selectColumns)
             .order("match_id", { ascending: true })
             .range(from, from + PAGE_SIZE - 1);
 
         if (error) throw error;
 
-        const page = (data ?? []) as TriviaMatchBase[];
+        const page = (data ?? []) as unknown as TriviaMatchBase[];
         rows.push(...page);
 
         if (page.length < PAGE_SIZE) break;
@@ -452,14 +473,17 @@ async function fetchAllAppearances(db: typeof supabase): Promise<AppearanceRow[]
     return rows;
 }
 
-async function fetchAllPlayers(db: typeof supabase): Promise<PlayerRow[]> {
+async function fetchAllPlayers(db: typeof supabase, source: "men" | "women"): Promise<PlayerRow[]> {
     const rows: PlayerRow[] = [];
     let from = 0;
 
+    // Literal selects per source keep the Supabase row types precise.
     while (true) {
-        const { data, error } = await db
-            .from("players")
-            .select("player_id, first_name, last_name, height_cm, position, birth_date")
+        const selectQuery =
+            source === "women"
+                ? db.from("players").select("player_id, first_name, last_name, previous_last_name, height_cm, position, birth_date")
+                : db.from("players").select("player_id, first_name, last_name, height_cm, position, birth_date");
+        const { data, error } = await selectQuery
             .order("player_id", { ascending: true })
             .range(from, from + PAGE_SIZE - 1);
 
@@ -478,10 +502,10 @@ async function fetchAllPlayers(db: typeof supabase): Promise<PlayerRow[]> {
 async function fetchTriviaData(source: "men" | "women" = "men"): Promise<TriviaRawData> {
     const db = source === "women" ? womenSupabase : supabase;
     const [matches, sets, appearances, players] = await Promise.all([
-        fetchAllMatches(db),
+        fetchAllMatches(db, source),
         fetchAllMatchSets(db),
         fetchAllAppearances(db),
-        fetchAllPlayers(db),
+        fetchAllPlayers(db, source),
     ]);
     return { source, matches, sets, appearances, players };
 }
@@ -537,7 +561,7 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
             if (!player || player.height_cm === null) continue;
             heightRows.push({
                 playerId,
-                name: `${player.first_name} ${player.last_name}`,
+                name: formatPlayerName(player.first_name, player.last_name, player.previous_last_name),
                 heightCm: player.height_cm,
                 position: player.position,
             });
@@ -548,7 +572,7 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
             const player = playersById.get(row.player_id);
             if (row.shirt_number === null || !player) continue;
             const wearers = shirtMap.get(row.shirt_number) ?? new Map<number, string>();
-            wearers.set(player.player_id, `${player.first_name} ${player.last_name}`);
+            wearers.set(player.player_id, formatPlayerName(player.first_name, player.last_name, player.previous_last_name));
             shirtMap.set(row.shirt_number, wearers);
         }
         const shirtNumberRows: TriviaShirtNumberRow[] = [...shirtMap.entries()]
@@ -729,6 +753,72 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
             (row) => typeof row.setDuration === "number" && Number.isFinite(row.setDuration)
         );
 
+        const countryMap = new Map<
+            string,
+            {
+                country: string;
+                countryEnCounts: Map<string, number>;
+                count: number;
+                won: number;
+                draw: number;
+                lost: number;
+                firstDate: string;
+                lastDate: string;
+            }
+        >();
+        for (const match of filteredMatches) {
+            const country = normalizeText(match.country);
+            const countryEn = normalizeText(match.country_en);
+
+            if (!country) continue;
+
+            const current = countryMap.get(country) ?? {
+                country,
+                countryEnCounts: new Map<string, number>(),
+                count: 0,
+                won: 0,
+                draw: 0,
+                lost: 0,
+                firstDate: match.match_date,
+                lastDate: match.match_date,
+            };
+            current.count += 1;
+            if (match.estonia_sets > match.opponent_sets) current.won += 1;
+            else if (match.estonia_sets < match.opponent_sets) current.lost += 1;
+            else current.draw += 1;
+            if (match.match_date < current.firstDate) current.firstDate = match.match_date;
+            if (match.match_date > current.lastDate) current.lastDate = match.match_date;
+            if (countryEn) {
+                current.countryEnCounts.set(countryEn, (current.countryEnCounts.get(countryEn) ?? 0) + 1);
+            }
+            countryMap.set(country, current);
+        }
+
+        const countryRows: TriviaCountryRow[] = [...countryMap.values()].map((item) => {
+            let countryEn: string | null = null;
+            let best = 0;
+
+            for (const [name, count] of item.countryEnCounts.entries()) {
+                if (count > best) {
+                    best = count;
+                    countryEn = name;
+                }
+            }
+
+            return {
+                country: item.country,
+                countryEn,
+                count: item.count,
+                won: item.won,
+                draw: item.draw,
+                lost: item.lost,
+                wonPct: item.count > 0 ? (item.won / item.count) * 100 : 0,
+                share: filteredMatches.length > 0 ? (item.count / filteredMatches.length) * 100 : 0,
+                firstYear: item.firstDate.slice(0, 4),
+                lastYear: item.lastDate.slice(0, 4),
+            };
+        });
+
         return {
             tallestPlayers: [...heightRows].sort((a, b) => b.heightCm - a.heightCm),
             shortestPlayers: [...heightRows].sort((a, b) => a.heightCm - b.heightCm),
@@ -740,6 +830,7 @@ export function buildTriviaModeData(raw: TriviaRawData, filters: TriviaFilters):
                 (item) => item.count,
                 "desc"
             ),
+            topCountries: topBy(countryRows, (item) => item.count, "desc"),
             mostEstoniaPointsMatches: topBy(matchTotals, (item) => item.estoniaPoints, "desc"),
             leastEstoniaPointsMatches: topBy(matchTotals, (item) => item.estoniaPoints, "asc"),
             mostOpponentPointsMatches: topBy(matchTotals, (item) => item.opponentPoints, "desc"),

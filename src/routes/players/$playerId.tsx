@@ -616,7 +616,7 @@ export function PlayerProfile({ playerId, source = "men" }: { playerId: number; 
     const matchHistoryOpponentLabel = currentLanguage === "et" ? "Vastane" : "Opponent";
     const matchHistoryScoreLabel = currentLanguage === "et" ? "Tulemus" : "Score";
     const matchHistoryCompetitionLabel = currentLanguage === "et" ? "Võistlus" : "Competition";
-    const matchHistoryPositionLabel = currentLanguage === "et" ? "Positsioon" : "Position";
+    const matchHistoryPositionLabel = "Pos";
     const matchHistorySetsLabel = currentLanguage === "et" ? "Geime" : "Sets";
     const minReceptionsLabel =
         currentLanguage === "et" ? "(min 10 vastuvõttu)" : "(min 10 receptions)";
